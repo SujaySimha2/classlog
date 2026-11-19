@@ -395,6 +395,22 @@ a {
   height: 15px;
 }
 
+.topbar-end {
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+}
+
+.topbar-logout {
+  opacity: 0.5;
+}
+
+.topbar-logout:hover {
+  color: var(--error);
+  border-bottom-color: var(--error);
+  opacity: 1;
+}
+
 /* ---------- Form page (create/edit resources) ---------- */
 
 .form-main {
@@ -1009,5 +1025,12 @@ a {
     width: 38px;
     height: 48px;
     font-size: 1.2rem;
+  }
+  .topbar-end {
+    gap: 1rem;
+  }
+
+  .topbar-logout {
+    font-size: 0.8rem;
   }
 }

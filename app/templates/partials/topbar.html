@@ -5,8 +5,11 @@
     </svg>
     {{ back_label }}
   </a>
-  <a class="navbar-brand" href="/">
-    <img src="{{ url_for('static', filename='assets/logo.png') }}" alt="ClassLog logo">
-    <span>ClassLog</span>
-  </a>
+  <div class="topbar-end">
+    <a class="navbar-link topbar-logout" href="{{ url_for('auth.logout') }}">Logout</a>
+    <a class="navbar-brand" href="/">
+      <img src="{{ url_for('static', filename='assets/logo.png') }}" alt="ClassLog logo">
+      <span>ClassLog</span>
+    </a>
+  </div>
 </div>
