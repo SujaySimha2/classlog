@@ -26,39 +26,54 @@
       {% endif %}
     {% endwith %}
 
-    <div class="subject-grid">
-      {% for subject in subjects %}
-        <div
-          class="subject-card"
-          data-attendance="{{ subject.attendance }}"
-          data-min-attendance="{{ subject.min_attendance }}"
-        >
-          <div class="donut-wrap">
-            <svg viewBox="0 0 96 96">
-              <circle class="donut-track" cx="48" cy="48" r="40"></circle>
-              <circle class="donut-progress" cx="48" cy="48" r="40"></circle>
-            </svg>
-            <span class="donut-label">{{ subject.attendance | round(2) }}%</span>
-          </div>
-          <div class="subject-info">
-            <p class="subject-name">{{ subject.name }}</p>
-            <p class="subject-code">{{ subject.code }}</p>
-            <p class="subject-skip">
-              {% if classes_can_skip[loop.index0] >= 0 %}
-                You can skip <strong>{{ classes_can_skip[loop.index0] }}</strong> more class{{ '' if classes_can_skip[loop.index0] == 1 else 'es' }} and stay above {{ subject.min_attendance }}%.
-              {% else %}
-                {% if classes_to_recover[loop.index0] >= 0 %}    
-                  Attend <strong>{{ classes_to_recover[loop.index0] }}</strong> more class{{ '' if classes_to_recover[loop.index0] == 1 else 'es' }} to reach {{ subject.min_attendance }}%.
+    {% if subjects %}
+      <div class="subject-grid">
+        {% for subject in subjects %}
+          <div
+            class="subject-card"
+            data-attendance="{{ subject.attendance }}"
+            data-min-attendance="{{ subject.min_attendance }}"
+          >
+            <div class="donut-wrap">
+              <svg viewBox="0 0 96 96">
+                <circle class="donut-track" cx="48" cy="48" r="40"></circle>
+                <circle class="donut-progress" cx="48" cy="48" r="40"></circle>
+              </svg>
+              <span class="donut-label">{{ subject.attendance | round(2) }}%</span>
+            </div>
+            <div class="subject-info">
+              <p class="subject-name">{{ subject.name }}</p>
+              <p class="subject-code">{{ subject.code }}</p>
+              <p class="subject-skip">
+                {% if classes_can_skip[loop.index0] >= 0 %}
+                  You can skip <strong>{{ classes_can_skip[loop.index0] }}</strong> more class{{ '' if classes_can_skip[loop.index0] == 1 else 'es' }} and stay above {{ subject.min_attendance }}%.
                 {% else %}
+                  {% if classes_to_recover[loop.index0] >= 0 %}
+                    Attend <strong>{{ classes_to_recover[loop.index0] }}</strong> more class{{ '' if classes_to_recover[loop.index0] == 1 else 'es' }} to reach {{ subject.min_attendance }}%.
+                  {% else %}
                     You have already missed too many classes to reach {{ subject.min_attendance }}%.
+                  {% endif %}
                 {% endif %}
-              {% endif %}
-            </p>
+              </p>
+            </div>
           </div>
-        </div>
-      {% endfor %}
-    </div>
+        {% endfor %}
+      </div>
 
+      <hr class="section-divider">
+
+      <div class="mark-attendance-cta">
+        <h2>Have a class to log?</h2>
+        <p>Record today's class before you forget which ones you attended.</p>
+        <a class="btn-primary" href="{{ url_for('attendance.mark_attendance') }}">Mark attendance</a>
+      </div>
+    {% else %}
+      <div class="mark-attendance-cta">
+        <h2>No subjects yet</h2>
+        <p>Add your first subject for this semester to start tracking attendance.</p>
+        <a class="btn-primary" href="{{ url_for('subjects.create_subject') }}">Create subject</a>
+      </div>
+    {% endif %}
     <hr class="section-divider">
 
     <div class="mark-attendance-cta">
