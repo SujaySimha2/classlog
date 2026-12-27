@@ -2,7 +2,7 @@ from flask import Blueprint, render_template, redirect, url_for, session, flash,
 from flask_login import login_required
 #---------------------------------------------------------
 from .exts import db
-from .models import Subject, Semester
+from .models import Subject, Semester, Timetable
 from .forms import SubjectForm
 #---------------------------------------------------------
 from random import choices
@@ -56,6 +56,10 @@ def delete_subject(subject_id):
     subject = Subject.query.filter_by(id=subject_id, sid=semester_id).first()
     if subject and subject.user.id == session.get("current_user_id"): #pyright:ignore
         db.session.delete(subject)
+        db.session.commit()
+        timetable_entries = db.session.query(Timetable).filter_by(suid=subject_id).all()
+        for entry in timetable_entries:
+            db.session.delete(entry)
         db.session.commit()
         flash("Subject deleted successfully.", category="success")
         return redirect(url_for("subjects.manage_subjects"))

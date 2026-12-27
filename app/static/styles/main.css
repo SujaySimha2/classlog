@@ -1034,3 +1034,491 @@ a {
     font-size: 0.8rem;
   }
 }
+
+/* ---------- Mark attendance (day view) ---------- */
+
+.form-main.wide .form-panel.timetable-panel {
+  max-width: 760px;
+}
+
+.mark-attendance-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.mark-attendance-header .btn-secondary {
+  flex-shrink: 0;
+}
+
+.bulk-mark-actions {
+  margin-bottom: 1.25rem;
+}
+
+.bulk-mark-form {
+  display: flex;
+  gap: 1rem;
+}
+
+.bulk-mark-form .btn-status {
+  flex: none;
+  padding: 0.6rem 1.25rem;
+  font-size: 0.85rem;
+}
+
+.status-muted {
+  opacity: 0.5;
+}
+
+/* ---------- Date navigation ---------- */
+
+.date-nav {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 0.75rem 0.1rem;
+  margin: 1.5rem 0 2rem;
+}
+
+.date-nav-link {
+  color: var(--text);
+  opacity: 0.65;
+  text-decoration: none;
+  font-size: 0.85rem;
+}
+
+.date-nav-link:hover {
+  opacity: 1;
+}
+
+/* ---------- Period cards (mark attendance grid) ---------- */
+
+.period-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.period-card {
+  border: 1px solid var(--border);
+  padding: 1.25rem;
+  position: relative;
+}
+
+/* ---------- Period card: header row and action icons ---------- */
+
+.period-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.period-card-info {
+  min-width: 0;
+}
+
+.period-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: -0.25rem -0.4rem 0 0;
+}
+
+/* ---------- Period card: inline edit form ---------- */
+
+.period-edit > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.period-edit > summary::-webkit-details-marker {
+  display: none;
+}
+
+.period-edit > summary:hover .action-edit,
+.period-edit[open] > summary .action-edit {
+  opacity: 1;
+  color: var(--accent-hover);
+}
+
+.period-edit-form {
+  border-top: 1px dashed var(--border);
+  margin-top: 0.9rem;
+  padding-top: 1rem;
+}
+
+.period-edit-form .field-group {
+  margin-bottom: 0.85rem;
+}
+
+.period-edit-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.period-card:has(.period-edit[open]) > .status-actions {
+  display: none;
+}
+.period-time {
+  font-size: 0.78rem;
+  opacity: 0.55;
+  margin: 0;
+}
+
+.period-subject {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  margin: 0.4rem 0 1rem;
+}
+
+.period-status {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.status-success { color: var(--success); }
+.status-error { color: var(--error); }
+
+.period-card .status-actions {
+  margin-top: 0;
+}
+
+.holiday-row {
+  text-align: center;
+}
+
+.period-note {
+  font-size: 0.78rem;
+  opacity: 0.55;
+  margin: -0.6rem 0 1rem;
+}
+
+/* ---------- Edit / delete text links (period cards, timetable rows) ---------- */
+
+.icon-link {
+  font-size: 0.75rem;
+  color: var(--text);
+  opacity: 0.55;
+  text-decoration: none;
+}
+
+.icon-link:hover {
+  opacity: 1;
+}
+
+.icon-link-danger:hover {
+  color: var(--error);
+}
+
+/* ---------- Period grid: cards in a row share one height ---------- */
+
+.period-grid {
+  align-items: stretch;
+}
+
+.period-card {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Keeps the status line or the Present/Absent buttons at the bottom of every card */
+.period-card > .period-status,
+.period-card > .status-actions {
+  margin-top: auto;
+}
+
+/* ---------- Period card: hide the status line while editing ---------- */
+
+.period-card:has(.period-edit[open]) > .period-status {
+  display: none;
+}
+
+/* ---------- Mark attendance: "Add a class" toggle spacing ---------- */
+
+.add-class {
+  margin-top: 1.25rem;
+}
+
+/* ---------- Create timetable page ---------- */
+
+.timetable-panel {
+  max-width: 560px;
+}
+
+.timetable-day {
+  margin-bottom: 1.5rem;
+}
+
+.timetable-day-label {
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  margin: 0 0 0.5rem;
+}
+
+.timetable-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 1px solid var(--border);
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.timetable-subject {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.timetable-time {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  opacity: 0.55;
+}
+
+.timetable-row-actions {
+  display: flex;
+  gap: 1rem;
+}
+
+.timetable-empty {
+  font-size: 0.82rem;
+  opacity: 0.5;
+  margin: 0;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 600px) {
+  .period-grid {
+    grid-template-columns: 1fr;
+  }
+  .mark-attendance-header {
+    flex-direction: column;
+  }
+}
+
+/* ---------- Timetable page: layout ---------- */
+
+.timetable-page {
+  width: 100%;
+  max-width: 1040px;
+}
+
+.timetable-page h1 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 2rem;
+  margin: 0 0 0.4rem;
+}
+
+.timetable-subtext {
+  font-size: 0.9rem;
+  opacity: 0.65;
+  line-height: 1.5;
+  margin: 0 0 2.25rem;
+}
+
+.day-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1rem;
+  align-items: stretch;
+}
+
+/* ---------- Timetable page: day card ---------- */
+
+.day-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--border);
+  padding: 1.5rem;
+}
+
+.day-card-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.day-card-label {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 1.4rem;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.day-card-count {
+  font-size: 0.8rem;
+  opacity: 0.5;
+}
+
+.timetable-empty {
+  font-size: 0.85rem;
+  opacity: 0.5;
+  margin: 0;
+  padding: 0.5rem 0 0.25rem;
+}
+
+.day-card > .new-period {
+  margin-top: auto;
+}
+
+/* ---------- Timetable page: period rows ---------- */
+
+.period-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.period-item {
+  display: grid;
+  grid-template-columns: 3rem 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.period-item-time {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  opacity: 0.45;
+}
+/*
+.period-item-time span:last-child {
+  opacity: 0.45;
+}
+*/
+.period-item-subject {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.period-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.period-entry {
+  margin: 0;
+}
+
+.edit-period > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.edit-period > summary::-webkit-details-marker {
+  display: none;
+}
+
+.edit-period > summary:hover .action-edit {
+  opacity: 1;
+  color: var(--accent-hover);
+}
+
+.edit-period[open] > summary .action-edit {
+  opacity: 1;
+  color: var(--accent-hover);
+}
+
+.edit-period-form {
+  padding: 0.25rem 0 1.25rem;
+  border-top: 1px dashed var(--border);
+}
+
+.edit-period-form .field-group {
+  margin-bottom: 0.9rem;
+}
+
+.edit-period-form .btn-primary {
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+/* ---------- Timetable page: new period toggle and form ---------- */
+
+.new-period {
+  margin-top: 0.75rem;
+}
+
+.new-period-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px dashed var(--border);
+  padding: 0.7rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--accent);
+  cursor: pointer;
+  list-style: none;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.new-period-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.new-period-toggle:hover {
+  border-color: var(--accent-hover);
+  color: var(--accent-hover);
+}
+
+.new-period-toggle svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.new-period[open] .new-period-toggle {
+  border-style: solid;
+  margin-bottom: 1.1rem;
+}
+
+.new-period-form .field-group {
+  margin-bottom: 0.9rem;
+}
+
+.new-period-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.new-period-form .btn-primary {
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+/* ---------- Timetable page: responsive ---------- */
+
+@media (max-width: 480px) {
+  .day-card {
+    padding: 1.25rem;
+  }
+
+  .period-item {
+    gap: 0.75rem;
+  }
+}

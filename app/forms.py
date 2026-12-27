@@ -1,4 +1,3 @@
-
 from flask_wtf import FlaskForm
 from wtforms.fields import StringField, PasswordField, SubmitField, DateField, TimeField, SelectField
 from wtforms.validators import DataRequired
@@ -37,3 +36,17 @@ class AttendanceForm(FlaskForm):
 class VerifyForm(FlaskForm):
     code = StringField(validators=[DataRequired()])
     submit = SubmitField()
+
+class TimetableForm(FlaskForm):
+    subject = SelectField("Select a subject", choices=[], validators=[DataRequired()])
+    weekday = SelectField("Select a day of the week", choices=[
+        ("Monday", "Monday"),
+        ("Tuesday", "Tuesday"),
+        ("Wednesday", "Wednesday"),
+        ("Thursday", "Thursday"),
+        ("Friday", "Friday"),
+        ("Saturday", "Saturday"),
+        ("Sunday", "Sunday")
+    ], validators=[DataRequired()])
+    start_time = TimeField(validators=[DataRequired()], format="%H:%M")
+    end_time = TimeField(validators=[DataRequired()], format="%H:%M")

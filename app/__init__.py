@@ -12,6 +12,7 @@ from .auth import auth
 from .semesters import semesters_bp
 from .subjects import subjects_bp
 from .attendance import attendance_bp
+from .timetables import timetables_bp
 from .models import *
 
 def register_blueprints(app):
@@ -20,6 +21,7 @@ def register_blueprints(app):
     app.register_blueprint(semesters_bp)
     app.register_blueprint(subjects_bp)
     app.register_blueprint(attendance_bp)
+    app.register_blueprint(timetables_bp)
 
 def register_extensions(app):
     db.init_app(app)

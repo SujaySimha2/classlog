@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Timetable — ClassLog</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/main.css') }}">
+</head>
+<body>
+
+  {% with back_url=url_for('index.index_page'), back_label='Dashboard' %}
+    {% include 'partials/topbar.html' %}
+  {% endwith %}
+
+  <main class="form-main">
+    <div class="timetable-page">
+      <h1>Timetable</h1>
+      <p class="timetable-subtext">This is used to pre-fill your periods when you mark attendance for a day.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <ul class="flash-list">
+            {% for category, message in messages %}
+              <li class="flash-message category-{{ category }}">{{ message }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% endwith %}
+
+      <div class="day-card-grid">
+        {% for day_name, periods in timetable_by_day %}
+          <section class="day-card">
+            <div class="day-card-header">
+              <h2 class="day-card-label">{{ day_name }}</h2>
+              {% if periods %}
+                <span class="day-card-count">{{ periods|length }} period{{ '' if periods|length == 1 else 's' }}</span>
+              {% endif %}
+            </div>
+
+            {% if periods %}
+              <ul class="period-list">
+                {% for period in periods %}
+                  <li class="period-entry">
+                    <details class="edit-period">
+                      <summary class="period-item">
+                        <div class="period-item-time">
+                          <span>{{ (period[1].start_time|string)[:5] }}</span>
+                          <span>{{ (period[1].end_time|string)[:5] }}</span>
+                        </div>
+                        <p class="period-item-subject">{{ period[0] }}</p>
+                        <div class="period-item-actions">
+                          <span class="semester-action action-edit" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                              <path d="M16.475 5.408l2.117 2.117m-1.414-3.53a1.5 1.5 0 0 1 2.121 0l1.293 1.292a1.5 1.5 0 0 1 0 2.122l-10.607 10.607-4.242 1.06 1.06-4.242L17.182 3.997z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                          </span>
+                          <a
+                            class="semester-action action-delete"
+                            href="{{ url_for('timetables.delete_period', period_id=period[1].id) }}"
+                            aria-label="Delete {{ period[0] }} period"
+                            onclick="return window.confirm('Delete this period? This cannot be undone.');"
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                              <path d="M4 7H20M9 7V5C9 4.44772 9.44772 4 10 4H14C14.5523 4 15 4.44772 15 5V7M18 7L17.3 19.1C17.2 19.99 16.44 20.67 15.55 20.67H8.45C7.56 20.67 6.8 19.99 6.7 19.1L6 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                          </a>
+                        </div>
+                      </summary>
+
+                      <form method="POST" action="{{ url_for('timetables.edit_period', period_id=period[1].id) }}" class="edit-period-form" novalidate>
+                        {{ form.hidden_tag() if form and form.hidden_tag }}
+
+                        <input type="hidden" name="weekday" value="{{ period[1].day }}">
+
+                        <div class="field-group">
+                          <label for="edit-subject-{{ period[1].id }}">Subject</label>
+                          <select id="edit-subject-{{ period[1].id }}" name="subject">
+                            {% for value, label in form.subject.choices %}
+                              {% if value|string == period[1].suid %}
+                                <option value="{{ value }}" selected>{{ label }}</option>
+                              {% else %}
+                                <option value="{{ value }}">{{ label }}</option>
+                              {% endif %}
+                            {% endfor %}
+                          </select>
+                        </div>
+
+                        <div class="new-period-times">
+                          <div class="field-group">
+                            <label for="edit-start-{{ period[1].id }}">Start time</label>
+                            <input type="time" id="edit-start-{{ period[1].id }}" name="start_time" value="{{ (period[1].start_time|string)[:5] }}">
+                          </div>
+                          <div class="field-group">
+                            <label for="edit-end-{{ period[1].id }}">End time</label>
+                            <input type="time" id="edit-end-{{ period[1].id }}" name="end_time" value="{{ (period[1].end_time|string)[:5] }}">
+                          </div>
+                        </div>
+
+                        <button type="submit" class="btn-primary">Save period</button>
+                      </form>
+                    </details>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="timetable-empty">No periods added for this day.</p>
+            {% endif %}
+
+            <details class="new-period">
+              <summary class="new-period-toggle">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <span>New period</span>
+              </summary>
+
+              <form method="POST" action="{{ url_for('timetables.create_timetable') }}" class="new-period-form" novalidate>
+                {{ form.hidden_tag() if form and form.hidden_tag }}
+                <input type="hidden" name="weekday" value="{{ day_name }}">
+
+                <div class="field-group">
+                  {{ form.subject.label }}
+                  {{ form.subject() }}
+                </div>
+
+                <div class="new-period-times">
+                  <div class="field-group">
+                    {{ form.start_time.label }}
+                    {{ form.start_time() }}
+                  </div>
+                  <div class="field-group">
+                    {{ form.end_time.label }}
+                    {{ form.end_time() }}
+                  </div>
+                </div>
+
+                <button type="submit" class="btn-primary">Add period</button>
+              </form>
+            </details>
+          </section>
+        {% endfor %}
+      </div>
+    </div>
+  </main>
+
+</body>
+</html>

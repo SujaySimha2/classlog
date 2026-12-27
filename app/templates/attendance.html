@@ -27,7 +27,7 @@
         {% endif %}
       {% endwith %}
 
-      <form method="POST" action="{{ url_for('attendance.mark_attendance') }}" novalidate>
+      <form method="POST" action="{{ url_for('attendance.mark_attendance_manual') }}" novalidate>
         {{ form.hidden_tag() if form and form.hidden_tag }}
 
         <div class="field-group">

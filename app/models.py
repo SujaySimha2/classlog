@@ -31,6 +31,23 @@ class Subject(db.Model):
     attendance = db.Column(db.Integer, nullable=False, default=0)
     min_attendance = db.Column(db.Float, nullable=False, default=100.00)
 
+class Timetable(db.Model):
+    __tablename__ = 'timetables'
+    id = db.Column(db.String(5), primary_key=True)
+    uid = db.Column(db.String(5), db.ForeignKey('users.id'), nullable=False)
+    sid = db.Column(db.String(5), db.ForeignKey('semesters.id'), nullable=False)
+    day = db.Column(db.String(10), nullable=False)
+    suid = db.Column(db.String(5), db.ForeignKey('subjects.id'), nullable=False)
+    start_time = db.Column(db.Time, nullable=False)
+    end_time = db.Column(db.Time, nullable=False)
+
+class Holiday(db.Model):
+    __tablename__ = 'holidays'
+    id = db.Column(db.String(5), primary_key=True)
+    uid = db.Column(db.String(5), db.ForeignKey('users.id'), nullable=False)
+    sid = db.Column(db.String(5), db.ForeignKey('semesters.id'), nullable=False)
+    date = db.Column(db.Date, nullable=False)
+
 @login_manager.user_loader
 def load_user(uid):
     return User.query.get(str(uid))

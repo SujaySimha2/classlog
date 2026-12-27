@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create timetable — ClassLog</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/main.css') }}">
+</head>
+<body>
+
+  {% with back_url=url_for('index.index_page'), back_label='Dashboard' %}
+    {% include 'partials/topbar.html' %}
+  {% endwith %}
+
+  <main class="form-main">
+    <div class="form-panel timetable-panel">
+      <h1>Create timetable</h1>
+      <p class="form-subtext">Add each recurring period once. You can still fix a one-off change from the mark attendance page.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <ul class="flash-list">
+            {% for category, message in messages %}
+              <li class="flash-message category-{{ category }}">{{ message }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('timetables.create_timetable') }}" novalidate>
+        {{ form.hidden_tag() if form and form.hidden_tag }}
+
+        <div class="field-group">
+          {{ form.weekday.label }}
+          {{ form.weekday() }}
+          {% if form.weekday.errors %}
+            {% for error in form.weekday.errors %}
+              <p class="field-error">{{ error }}</p>
+            {% endfor %}
+          {% endif %}
+        </div>
+
+        <div class="field-group">
+          {{ form.subject.label }}
+          {{ form.subject() }}
+          {% if form.subject.errors %}
+            {% for error in form.subject.errors %}
+              <p class="field-error">{{ error }}</p>
+            {% endfor %}
+          {% endif %}
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            {{ form.start_time.label }}
+            {{ form.start_time() }}
+            {% if form.start_time.errors %}
+              {% for error in form.start_time.errors %}
+                <p class="field-error">{{ error }}</p>
+              {% endfor %}
+            {% endif %}
+          </div>
+
+          <div class="field-group">
+            {{ form.end_time.label }}
+            {{ form.end_time() }}
+            {% if form.end_time.errors %}
+              {% for error in form.end_time.errors %}
+                <p class="field-error">{{ error }}</p>
+              {% endfor %}
+            {% endif %}
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary">Add period</button>
+      </form>
+
+      <hr class="section-divider">
+
+      {% for day_name, periods in timetable_by_day %}
+        <div class="timetable-day">
+          <p class="timetable-day-label">{{ day_name }}</p>
+          {% if periods %}
+            {% for period in periods %}
+              <div class="timetable-row">
+                <div class="timetable-row-info">
+                  <p class="timetable-subject">{{ period.subject_name }}</p>
+                  <p class="timetable-time">{{ period.start_time }} – {{ period.end_time }}</p>
+                </div>
+                <div class="timetable-row-actions">
+                  <a class="icon-link" href="{{ url_for('timetables.edit_period', period_id=period.id) }}" aria-label="Edit period">Edit</a>
+                  <a class="icon-link icon-link-danger" href="{{ url_for('timetables.delete_period', period_id=period.id) }}" aria-label="Delete period">Delete</a>
+                </div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <p class="timetable-empty">No periods added for this day.</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </main>
+
+</body>
+</html>

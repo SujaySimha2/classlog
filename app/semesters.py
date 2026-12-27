@@ -65,6 +65,8 @@ def delete_semester(semester_id):
     uid = session.get("current_user_id")
     semester = Semester.query.filter_by(id=semester_id, uid=uid).first()
     if semester:
+        for subject in semester.subjects:
+            db.session.delete(subject)
         db.session.delete(semester)
         db.session.commit()
         flash("Semester deleted successfully.", category="success")

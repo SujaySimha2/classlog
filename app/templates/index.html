@@ -44,6 +44,8 @@
             <div class="subject-info">
               <p class="subject-name">{{ subject.name }}</p>
               <p class="subject-code">{{ subject.code }}</p>
+              <p class="subject-skip"> Total number of classes: {{ total_counts[loop.index0] }}</p>
+              <p></p>
               <p class="subject-skip">
                 {% if classes_can_skip[loop.index0] >= 0 %}
                   You can skip <strong>{{ classes_can_skip[loop.index0] }}</strong> more class{{ '' if classes_can_skip[loop.index0] == 1 else 'es' }} and stay above {{ subject.min_attendance }}%.
@@ -74,15 +76,6 @@
         <a class="btn-primary" href="{{ url_for('subjects.create_subject') }}">Create subject</a>
       </div>
     {% endif %}
-    <hr class="section-divider">
-
-    <div class="mark-attendance-cta">
-      <h2>Have a class to log?</h2>
-      <p>Record today's class before you forget which ones you attended.</p>
-      <a class="btn-primary" href="{{ url_for('attendance.mark_attendance') }}">Mark attendance</a>
-    </div>
-  </main>
-
   <script>
     (function () {
       var CIRCUMFERENCE = 251.2;
