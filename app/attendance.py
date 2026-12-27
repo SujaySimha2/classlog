@@ -46,11 +46,18 @@ def put_record(records, new_record):
 def remove_record(records, date, start):
     return [record for record in records if (record[1], record[2]) != (date, start)]
 
+def counted_records(subject):
+    """Records inside the semester dates. The rest stay stored but do not count."""
+    start = subject.semester.start_date.strftime("%Y-%m-%d")
+    end = subject.semester.end_date.strftime("%Y-%m-%d")
+    return [record for record in subject.date_times or [] if start <= record[1] <= end]
+
 def save_records(subject, records):
     """Stores the list and recalculates the percentage. The caller commits."""
-    present = sum(1 for record in records if record[4] == "present")
-    held = sum(1 for record in records if record[4] in ("present", "absent"))
     subject.date_times = records
+    counted = counted_records(subject)
+    present = sum(1 for record in counted if record[4] == "present")
+    held = sum(1 for record in counted if record[4] in ("present", "absent"))
     subject.attendance = (present / held) * 100 if held else 0
     flag_modified(subject, "date_times")
 

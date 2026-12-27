@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, session, abort
 from flask_login import login_required
 #---------------------------------------------------------
+from .attendance import counted_records
 from .exts import db
 from .models import Semester, Subject, Timetable, Holiday
 #---------------------------------------------------------
@@ -77,7 +78,7 @@ def index_page():
     classes_can_skip = []
     classes_to_recover = []
     for subject in subjects:
-        records = subject.date_times or []
+        records = counted_records(subject)
         present = sum(1 for record in records if record[4] == "present")
         absent = sum(1 for record in records if record[4] == "absent")
         remaining = pending.get(subject.id, 0)

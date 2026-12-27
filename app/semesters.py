@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, session, abort
 from flask_login import login_required
 #---------------------------------------------------------
+from .attendance import save_records
 from .exts import db
 from .models import Semester, Subject, Timetable, Holiday
 from .forms import SemesterForm
@@ -15,8 +16,8 @@ def read_semester_form():
     """(name, start, end, error message) from the submitted create or edit form."""
     name = request.form.get("name", "").strip()
     try:
-        start = datetime.datetime.strptime(request.form.get("start_date", ""), "%d-%m-%Y").date()
-        end = datetime.datetime.strptime(request.form.get("end_date", ""), "%d-%m-%Y").date()
+        start = datetime.datetime.strptime(request.form.get("start_date", "").replace("/", "-"), "%d-%m-%Y").date()
+        end = datetime.datetime.strptime(request.form.get("end_date", "").replace("/", "-"), "%d-%m-%Y").date()
     except ValueError:
         return name, None, None, "Please enter a start date and an end date."
     if not name:
@@ -107,6 +108,9 @@ def edit_semester(semester_id):
                 semester.name = name
                 semester.start_date = start_date
                 semester.end_date = end_date
+                # The percentages depend on which records fall inside the dates
+                for subject in semester.subjects:
+                    save_records(subject, subject.date_times or [])
                 db.session.commit()
                 flash("Semester updated successfully.", category="success")
                 return redirect(url_for("semesters.list_semesters"))
