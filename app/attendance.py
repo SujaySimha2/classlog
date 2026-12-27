@@ -14,6 +14,14 @@ attendance_bp = Blueprint("attendance", __name__)
 
 chars = ascii_uppercase + ascii_lowercase + digits
 
+def parse_date(value):
+    """The date for a "YYYY-MM-DD" string, or None if it is missing or malformed."""
+    try:
+        day = datetime.datetime.strptime(value or "", "%Y-%m-%d").date()
+    except ValueError:
+        return None
+    return day if day.isoformat() == value else None
+
 def find_record(records, date, start):
     """Index of the live (not skipped) record at this date and start time, or None."""
     for i, record in enumerate(records):
@@ -113,9 +121,17 @@ def mark_attendance_manual():
 @attendance_bp.route("/attendance/mark", methods=["GET", "POST"])
 @attendance_bp.route("/attendance/mark/<date>", methods=["GET", "POST"])
 @login_required
-def mark_attendance(date=datetime.datetime.now().strftime("%Y-%m-%d")):
+def mark_attendance(date=None):
     semester_id = session.get("current_semester_id")
-    date = datetime.datetime.strptime(date, "%Y-%m-%d").date() #pyright:ignore
+    semester = Semester.query.filter_by(id=semester_id).first()
+    if not semester or semester.uid != session.get("current_user_id"):
+        flash("Please select a valid semester to mark attendance.", category="warning")
+        return redirect(url_for("semesters.list_semesters"))
+    # "Today" is worked out on every request, not once when the server starts
+    date = parse_date(date) if date else datetime.date.today()
+    if not date:
+        flash("Invalid date.", category="error")
+        return redirect(url_for("attendance.mark_attendance"))
     is_holiday = False
     if Holiday.query.filter_by(sid=semester_id, date=date).first():
         is_holiday = True
@@ -254,7 +270,7 @@ def mark_period():
     subject = Subject.query.filter_by(id=period.suid, sid=semester_id).first() if period else None
 
     if (subject and subject.user.id == session.get("current_user_id")
-            and date and status in ("present", "absent")):
+            and parse_date(date) and status in ("present", "absent")):
         record = [subject.id, date, period.start_time.strftime("%H:%M"),
                   period.end_time.strftime("%H:%M"), status]
         save_records(subject, put_record(subject.date_times or [], record))
@@ -262,7 +278,7 @@ def mark_period():
         flash("Attendance updated successfully.", category="success")
     else:
         flash("Subject or period not found or you do not have permission to mark attendance.", category="error")
-    return redirect(url_for("attendance.mark_attendance", date=date))
+    return redirect(url_for("attendance.mark_attendance", date=date if parse_date(date) else None))
 
 @attendance_bp.route("/attendance/mark/all", methods=["POST"])
 @login_required
@@ -270,7 +286,7 @@ def mark_all():
     semester_id = session.get("current_semester_id")
     date = request.form.get("date")
     status = request.form.get("status")
-    if not date or status not in ("present", "absent"):
+    if not parse_date(date) or status not in ("present", "absent"):
         flash("Invalid attendance request.", category="error")
         return redirect(url_for("attendance.mark_attendance"))
 
@@ -310,9 +326,9 @@ def skip_period():
     start_time = request.args.get("start_time")
     subject = Subject.query.filter_by(id=request.args.get("subject_id"), sid=semester_id).first()
 
-    if not (subject and subject.user.id == session.get("current_user_id") and date and start_time):
+    if not (subject and subject.user.id == session.get("current_user_id") and parse_date(date) and start_time):
         flash("Subject not found or you do not have permission to mark attendance.", category="error")
-        return redirect(url_for("attendance.mark_attendance", date=date))
+        return redirect(url_for("attendance.mark_attendance", date=date if parse_date(date) else None))
 
     save_records(subject, remove_record(subject.date_times or [], date, start_time))
 
@@ -326,14 +342,17 @@ def skip_period():
 
     db.session.commit()
     flash("Attendance updated successfully.", category="success")
-    return redirect(url_for("attendance.mark_attendance", date=date))
+    return redirect(url_for("attendance.mark_attendance", date=date if parse_date(date) else None))
 
 @attendance_bp.route("/attendance/mark/holiday", methods=["GET", "POST"])
 @login_required
 def mark_holiday():
     date = request.args.get("date")
     semester_id = session.get("current_semester_id")
-    date = datetime.datetime.strptime(date, "%Y-%m-%d").date() #pyright:ignore
+    date = parse_date(date)
+    if not date:
+        flash("Invalid date.", category="error")
+        return redirect(url_for("attendance.mark_attendance"))
     if not Holiday.query.filter_by(sid=semester_id, date=date).first():
         id = "".join(choices(chars, k=5))
         uid = session.get("current_user_id")
@@ -350,7 +369,10 @@ def mark_holiday():
 def unmark_holiday():
     date = request.args.get("date")
     semester_id = session.get("current_semester_id")
-    date = datetime.datetime.strptime(date, "%Y-%m-%d").date() #pyright:ignore
+    date = parse_date(date)
+    if not date:
+        flash("Invalid date.", category="error")
+        return redirect(url_for("attendance.mark_attendance"))
     holiday = Holiday.query.filter_by(sid=semester_id, date=date).first()
     if holiday:
         db.session.delete(holiday)

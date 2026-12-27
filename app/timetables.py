@@ -11,6 +11,25 @@ from datetime import datetime
 
 timetables_bp = Blueprint("timetables", __name__)
 
+def parse_time(value):
+    try:
+        return datetime.strptime(value or "", "%H:%M").time()
+    except ValueError:
+        return None
+
+def period_error(semester_id, subject_id, day, start_time, end_time):
+    """A message describing what is wrong with the period, or None if it is fine."""
+    weekdays = [value for value, _ in TimetableForm.weekday.kwargs["choices"]]
+    if not Subject.query.filter_by(id=subject_id, sid=semester_id).first():
+        return "Please select a subject."
+    if day not in weekdays:
+        return "Please select a day of the week."
+    if not start_time or not end_time:
+        return "Please enter a start time and an end time."
+    if start_time >= end_time:
+        return "Start time must be before end time."
+    return None
+
 @timetables_bp.route("/timetables", methods=["GET", "POST"])
 @login_required
 def manage_timetables():
@@ -46,13 +65,11 @@ def create_timetable():
             end_time_str = request.form.get("end_time")
             uid = session.get("current_user_id")
             id = "".join(choices(chars, k=5))
-            start_time = datetime.strptime(start_time_str, "%H:%M").time() if start_time_str else None
-            end_time = datetime.strptime(end_time_str, "%H:%M").time() if end_time_str else None
+            start_time, end_time = parse_time(start_time_str), parse_time(end_time_str)
 
-            if not subject_id or not day_of_week or not start_time or not end_time:
-                flash("All fields are required.", category="error")
-            if start_time >= end_time: #pyright:ignore
-                flash("Start time must be before end time.", category="error")
+            error = period_error(semester_id, subject_id, day_of_week, start_time, end_time)
+            if error:
+                flash(error, category="error")
             else:
                 timetable_entry = Timetable(id=id, uid=uid, sid=semester_id, suid=subject_id, day=day_of_week, start_time=start_time, end_time=end_time) #pyright:ignore
                 db.session.add(timetable_entry)
@@ -79,13 +96,15 @@ def edit_period(period_id):
             end_time_str = request.form.get("end_time")
             print(f"Received data: subject_id={subject_id}, day_of_week={day_of_week}, start_time={start_time_str}, end_time={end_time_str}")
 
-            if not subject_id or not day_of_week or not start_time_str or not end_time_str:
-                flash("All fields are required.", category="error")
+            start_time, end_time = parse_time(start_time_str), parse_time(end_time_str)
+            error = period_error(semester_id, subject_id, day_of_week, start_time, end_time)
+            if error:
+                flash(error, category="error")
             else:
                 period.suid = subject_id
                 period.day = day_of_week
-                period.start_time = datetime.strptime(start_time_str, "%H:%M").time() #pyright:ignore
-                period.end_time = datetime.strptime(end_time_str, "%H:%M").time() #pyright:ignore
+                period.start_time = start_time
+                period.end_time = end_time
                 db.session.commit()
                 flash("Period updated successfully.", category="success")
                 return redirect(url_for("timetables.manage_timetables"))

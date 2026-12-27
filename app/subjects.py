@@ -10,6 +10,18 @@ from string import ascii_uppercase, ascii_lowercase, digits
 
 subjects_bp = Blueprint("subjects", __name__)
 
+def subject_error(name, min_attendance):
+    """A message describing what is wrong with the subject form, or None."""
+    if not (name or "").strip():
+        return "Subject name cannot be empty."
+    try:
+        value = float(min_attendance)
+    except (TypeError, ValueError):
+        return "Minimum attendance must be a number."
+    if not 0 <= value <= 100:
+        return "Minimum attendance must be between 0 and 100."
+    return None
+
 @subjects_bp.route("/subjects/create", methods=["GET", "POST"])
 @login_required
 def create_subject():
@@ -26,8 +38,9 @@ def create_subject():
             uid = session.get("current_user_id")
             id = "".join(choices(chars, k=5))
 
-            if name == "":
-                flash("Subject name cannot be empty.", category="error")
+            error = subject_error(name, min_attendance)
+            if error:
+                flash(error, category="error")
             else:
                 subject = Subject(id=id, uid=uid, sid=semester_id, name=name, code=code, min_attendance=min_attendance) #pyright:ignore
                 db.session.add(subject)
@@ -77,6 +90,10 @@ def edit_subject(subject_id):
         form.min_attendance.default = subject.min_attendance
         form.process()
         if request.method == "POST":
+            error = subject_error(request.form.get("name"), request.form.get("min_attendance"))
+            if error:
+                flash(error, category="error")
+                return redirect(url_for("subjects.edit_subject", subject_id=subject_id))
             subject.name = request.form.get("name")
             subject.code = request.form.get("code")
             subject.min_attendance = request.form.get("min_attendance")

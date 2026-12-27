@@ -11,6 +11,20 @@ import datetime
 
 semesters_bp = Blueprint("semesters", __name__)
 
+def read_semester_form():
+    """(name, start, end, error message) from the submitted create or edit form."""
+    name = request.form.get("name", "").strip()
+    try:
+        start = datetime.datetime.strptime(request.form.get("start_date", ""), "%d-%m-%Y").date()
+        end = datetime.datetime.strptime(request.form.get("end_date", ""), "%d-%m-%Y").date()
+    except ValueError:
+        return name, None, None, "Please enter a start date and an end date."
+    if not name:
+        return name, start, end, "Semester name cannot be empty."
+    if start >= end:
+        return name, start, end, "Start date must be before end date."
+    return name, start, end, None
+
 @semesters_bp.route("/semesters/create", methods=["GET", "POST"])
 @login_required
 def create_semester():
@@ -18,19 +32,13 @@ def create_semester():
     chars = ascii_uppercase + ascii_lowercase + digits
     #if session.get("current_user_id") is not None:
     if request.method == "POST":
-        name = request.form.get("name")
-        start_date_str = request.form.get("start_date")
-        end_date_str = request.form.get("end_date")
-
-        # Convert string dates to datetime objects
-        start_date = datetime.datetime.strptime(start_date_str, "%d-%m-%Y").date() #pyright:ignore
-        end_date = datetime.datetime.strptime(end_date_str, "%d-%m-%Y").date() #pyright:ignore
+        name, start_date, end_date, error = read_semester_form()
 
         uid = session.get("current_user_id")
         id = "".join(choices(chars, k=5))
             
-        if start_date >= end_date:
-            flash("Start date must be before end date.", category="error")
+        if error:
+            flash(error, category="error")
         else:
             semester = Semester(id=id, uid=uid, name=name, start_date=start_date, end_date=end_date) #pyright:ignore
             db.session.add(semester)
@@ -90,16 +98,10 @@ def edit_semester(semester_id):
         form.end_date.default = semester.end_date
         form.process()
         if request.method == "POST":
-            name = request.form.get("name")
-            start_date_str = request.form.get("start_date")
-            end_date_str = request.form.get("end_date")
+            name, start_date, end_date, error = read_semester_form()
 
-            # Convert string dates to datetime objects
-            start_date = datetime.datetime.strptime(start_date_str, "%Y-%m-%d").date() #pyright:ignore
-            end_date = datetime.datetime.strptime(end_date_str, "%Y-%m-%d").date() #pyright:ignore
-
-            if start_date >= end_date:
-                flash("Start date must be before end date.", category="error")
+            if error:
+                flash(error, category="error")
                 return redirect(url_for("semesters.edit_semester", semester_id=semester_id))
             else:
                 semester.name = name
