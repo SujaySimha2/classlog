@@ -20,7 +20,15 @@ class PendingSignup(db.Model):
     password_hash = db.Column(db.String(256), nullable=False)
     code = db.Column(db.String(6), nullable=True)
     sent_at = db.Column(db.DateTime, nullable=True)
+    attempts = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    send_count = db.Column(db.Integer, nullable=False, default=0, server_default="0")
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
+
+class LoginThrottle(db.Model):
+    __tablename__ = 'login_throttles'
+    email = db.Column(db.String(120), primary_key=True)
+    failures = db.Column(db.Integer, nullable=False, default=0)
+    locked_until = db.Column(db.DateTime, nullable=True)
 
 class Semester(db.Model):
     __tablename__ = 'semesters'
