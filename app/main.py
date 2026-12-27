@@ -90,8 +90,15 @@ def index_page():
             classes_can_skip.append(0)
             classes_to_recover.append(0)
         elif can_skip >= 0:
-            classes_can_skip.append(can_skip)
-            classes_to_recover.append(0)
+            minimum = subject.min_attendance
+            shortfall = minimum * (present + absent) - 100 * present
+            if round(shortfall, 6) > 0:
+                # Below the minimum now: classes to attend in a row to get back to it
+                classes_can_skip.append(-1)
+                classes_to_recover.append(math.ceil(round(shortfall / (100 - minimum), 6)))
+            else:
+                classes_can_skip.append(can_skip)
+                classes_to_recover.append(0)
         else:
             # The minimum can't be reached even by attending every remaining class
             classes_can_skip.append(-1)
