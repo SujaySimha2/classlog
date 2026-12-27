@@ -15,22 +15,16 @@ timetables_bp = Blueprint("timetables", __name__)
 @login_required
 def manage_timetables():
     semester_id = session.get("current_semester_id")
-    if Semester.query.filter_by(id=semester_id).first().uid == session.get("current_user_id"): #pyright:ignore
+    if getattr(Semester.query.filter_by(id=semester_id).first(), "uid", None) == session.get("current_user_id"):
+        names = {i.id: i.name for i in Subject.query.filter_by(sid=semester_id).all()}
+        rows = Timetable.query.filter_by(sid=semester_id).order_by(Timetable.start_time).all()
+        # Rows whose subject no longer exists are left out
         timetable_by_day = [
-                ("Monday", sorted([(Subject.query.filter_by(id=i.suid).first().name, i) for i in Timetable.query.filter_by(sid=semester_id, day="Monday").all()], key=lambda x: x[1].start_time)), #pyright:ignore
-            ("Tuesday", sorted([(Subject.query.filter_by(id=i.suid).first().name, i) for i in Timetable.query.filter_by(sid=semester_id, day="Tuesday").all()], key=lambda x: x[1].start_time)), #pyright:ignore
-            ("Wednesday", sorted([(Subject.query.filter_by(id=i.suid).first().name, i) for i in Timetable.query.filter_by(sid=semester_id, day="Wednesday").all()], key=lambda x: x[1].start_time)), #pyright:ignore
-            ("Thursday", sorted([(Subject.query.filter_by(id=i.suid).first().name, i) for i in Timetable.query.filter_by(sid=semester_id, day="Thursday").all()], key=lambda x: x[1].start_time)), #pyright:ignore
-            ("Friday", sorted([(Subject.query.filter_by(id=i.suid).first().name, i) for i in Timetable.query.filter_by(sid=semester_id, day="Friday").all()], key=lambda x: x[1].start_time)), #pyright:ignore
-            ("Saturday", sorted([(Subject.query.filter_by(id=i.suid).first().name, i) for i in Timetable.query.filter_by(sid=semester_id, day="Saturday").all()], key=lambda x: x[1].start_time)), #pyright:ignore
-            ("Sunday", sorted([(Subject.query.filter_by(id=i.suid).first().name, i) for i in Timetable.query.filter_by(sid=semester_id, day="Sunday").all()], key=lambda x: x[1].start_time)) #pyright:ignore
+            (day, [(names[row.suid], row) for row in rows if row.day == day and row.suid in names])
+            for day in ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
         ]
-        print(timetable_by_day)
         form = TimetableForm()
-        subject_id = [i.id for i in Subject.query.filter_by(sid=semester_id).all()]
-        subject_names = [i.name for i in Subject.query.filter_by(sid=semester_id).all()]
-        subjects = list(zip(subject_id, subject_names))
-        form.subject.choices = subjects
+        form.subject.choices = list(names.items())
         return render_template("view_timetable.html", timetable_by_day=timetable_by_day, form=form)
     else:
         flash("Please select a valid semester to manage timetable entries.", category="warning")
@@ -40,7 +34,7 @@ def manage_timetables():
 @login_required
 def create_timetable():
     semester_id = session.get("current_semester_id")
-    if Semester.query.filter_by(id=semester_id).first().uid == session.get("current_user_id"): #pyright:ignore
+    if getattr(Semester.query.filter_by(id=semester_id).first(), "uid", None) == session.get("current_user_id"):
         session["_flashes"] = []
         chars = ascii_uppercase + ascii_lowercase + digits
 
@@ -72,7 +66,7 @@ def create_timetable():
 @login_required
 def edit_period(period_id):
     semester_id = session.get("current_semester_id")
-    if Semester.query.filter_by(id=semester_id).first().uid == session.get("current_user_id"): #pyright:ignore
+    if getattr(Semester.query.filter_by(id=semester_id).first(), "uid", None) == session.get("current_user_id"):
         period = Timetable.query.filter_by(id=period_id, sid=semester_id).first()
         if not period:
             flash("Period not found.", category="error")
@@ -105,7 +99,7 @@ def edit_period(period_id):
 @login_required
 def delete_period(period_id):
     semester_id = session.get("current_semester_id")
-    if Semester.query.filter_by(id=semester_id).first().uid == session.get("current_user_id"): #pyright:ignore
+    if getattr(Semester.query.filter_by(id=semester_id).first(), "uid", None) == session.get("current_user_id"):
         period = Timetable.query.filter_by(id=period_id, sid=semester_id).first()
         if period:
             db.session.delete(period)

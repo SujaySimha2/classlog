@@ -14,7 +14,7 @@ subjects_bp = Blueprint("subjects", __name__)
 @login_required
 def create_subject():
     semester_id = session.get("current_semester_id")
-    if Semester.query.filter_by(id=semester_id).first().uid == session.get("current_user_id"): #pyright:ignore
+    if getattr(Semester.query.filter_by(id=semester_id).first(), "uid", None) == session.get("current_user_id"):
         session["_flashes"] = []
         chars = ascii_uppercase + ascii_lowercase + digits
         semester = Semester.query.filter_by(id=semester_id).first() #pyright:ignore
@@ -42,7 +42,7 @@ def create_subject():
 @login_required
 def manage_subjects():
     semester_id = session.get("current_semester_id")
-    if Semester.query.filter_by(id=semester_id).first().uid == session.get("current_user_id"): #pyright:ignore
+    if getattr(Semester.query.filter_by(id=semester_id).first(), "uid", None) == session.get("current_user_id"):
         subjects = Subject.query.filter_by(sid=semester_id).all()
         return render_template("subjects.html", subjects=subjects)
     else:
@@ -55,11 +55,9 @@ def delete_subject(subject_id):
     semester_id = session.get("current_semester_id")
     subject = Subject.query.filter_by(id=subject_id, sid=semester_id).first()
     if subject and subject.user.id == session.get("current_user_id"): #pyright:ignore
+        # Timetable rows first, because they point at the subject
+        Timetable.query.filter_by(suid=subject.id).delete()
         db.session.delete(subject)
-        db.session.commit()
-        timetable_entries = db.session.query(Timetable).filter_by(suid=subject_id).all()
-        for entry in timetable_entries:
-            db.session.delete(entry)
         db.session.commit()
         flash("Subject deleted successfully.", category="success")
         return redirect(url_for("subjects.manage_subjects"))

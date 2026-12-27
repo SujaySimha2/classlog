@@ -2,7 +2,7 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request,
 from flask_login import login_required
 #---------------------------------------------------------
 from .exts import db
-from .models import Semester
+from .models import Semester, Subject, Timetable, Holiday
 from .forms import SemesterForm
 #---------------------------------------------------------
 from random import choices
@@ -23,8 +23,8 @@ def create_semester():
         end_date_str = request.form.get("end_date")
 
         # Convert string dates to datetime objects
-        start_date = datetime.datetime.strptime(start_date_str, "%Y-%m-%d").date() #pyright:ignore
-        end_date = datetime.datetime.strptime(end_date_str, "%Y-%m-%d").date() #pyright:ignore
+        start_date = datetime.datetime.strptime(start_date_str, "%d-%m-%Y").date() #pyright:ignore
+        end_date = datetime.datetime.strptime(end_date_str, "%d-%m-%Y").date() #pyright:ignore
 
         uid = session.get("current_user_id")
         id = "".join(choices(chars, k=5))
@@ -65,10 +65,14 @@ def delete_semester(semester_id):
     uid = session.get("current_user_id")
     semester = Semester.query.filter_by(id=semester_id, uid=uid).first()
     if semester:
-        for subject in semester.subjects:
-            db.session.delete(subject)
+        # Children first: timetable rows point at subjects, everything points at the semester
+        Timetable.query.filter_by(sid=semester.id).delete()
+        Holiday.query.filter_by(sid=semester.id).delete()
+        Subject.query.filter_by(sid=semester.id).delete()
         db.session.delete(semester)
         db.session.commit()
+        if session.get("current_semester_id") == semester_id:
+            session.pop("current_semester_id")
         flash("Semester deleted successfully.", category="success")
     else:
         flash("Semester not found or you do not have permission to delete it.", category="error")

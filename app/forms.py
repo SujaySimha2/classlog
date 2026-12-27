@@ -17,8 +17,8 @@ class LoginForm(FlaskForm):
 
 class SemesterForm(FlaskForm):
     name = StringField(validators=[DataRequired()])
-    start_date = DateField(validators=[DataRequired()], format="%Y-%m-%d")
-    end_date = DateField(validators=[DataRequired()], format="%Y-%m-%d")
+    start_date = DateField(validators=[DataRequired()], format="%Y-%m-%d", render_kw={"type": "text", "placeholder": "dd/mm/yyyy"})
+    end_date = DateField(validators=[DataRequired()], format="%Y-%m-%d", render_kw={"type": "text", "placeholder": "dd/mm/yyyy"})
     submit = SubmitField()
 
 class SubjectForm(FlaskForm):
