@@ -1,11 +1,10 @@
-from flask import Blueprint, flash, redirect, render_template, request, abort
+from flask import Blueprint, flash, redirect, render_template, request
 from flask import session, url_for
 from flask_login import login_user, logout_user, login_required
 from werkzeug.security import check_password_hash, generate_password_hash
 # -----------------------------------------------------------------------
 from datetime import timedelta, datetime
-from functools import wraps
-from random import choices
+from secrets import choice, compare_digest
 from string import ascii_uppercase, ascii_lowercase, digits
 import smtplib
 from email.mime.text import MIMEText
@@ -13,44 +12,73 @@ from email.mime.multipart import MIMEMultipart
 # ---------------------------------------------------------
 from .exts import db
 from .forms import SignUpForm, LoginForm, VerifyForm
-from .models import User
+from .models import User, PendingSignup
 from config import Config
 
 auth = Blueprint("auth", __name__)
 
-def not_verified(function):
-    @wraps(function)
-    def wrapper(*args, **kwargs):
-        if User.query.filter_by(id=session["current_user_id_temp"]).first(): #pyright:ignore
-            abort(403)
-        return function(*args, **kwargs)
-    return wrapper
+CODE_LIFETIME = timedelta(minutes=10)
+
+def new_user_id():
+    chars = ascii_uppercase + ascii_lowercase + digits
+    while True:
+        new_id = "".join(choice(chars) for _ in range(5))
+        if not db.session.get(User, new_id) and not db.session.get(PendingSignup, new_id):
+            return new_id
+
+def current_pending():
+    pending_id = session.get("pending_signup_id")
+    return db.session.get(PendingSignup, pending_id) if pending_id else None
+
+def send_code(pending):
+    code = "".join(choice(digits) for _ in range(6))
+    msg = MIMEMultipart()
+    msg["From"] = Config.MAIL_USERNAME #pyright:ignore
+    msg["To"] = pending.email
+    msg["Subject"] = "Welcome to ClassLog!"
+    msg.attach(MIMEText(render_template("verification_email.html", code=code), "html"))
+
+    try:
+        with smtplib.SMTP(Config.MAIL_SERVER, Config.MAIL_PORT) as server:
+            server.starttls()
+            server.login(Config.MAIL_USERNAME, Config.MAIL_PASSWORD) #pyright:ignore
+            server.sendmail(Config.MAIL_USERNAME, pending.email, msg.as_string()) #pyright:ignore
+    except Exception as e:
+        flash("Failed to send verification email. Please try again later.", category="error")
+        print(f"Error sending email: {e}")
+        return
+
+    pending.code = code
+    pending.sent_at = datetime.now()
+    db.session.commit()
 
 @auth.route("/auth/signup", methods=["GET", "POST"])
 def signup():
     session["_flashes"] = []
-    chars = ascii_uppercase + ascii_lowercase + digits
-    if session.get("current_user_id") is None:
-        if request.method == "POST":
-            username = request.form.get("username")
-            email = request.form.get("email")
-            password: str = generate_password_hash(request.form.get("password")) # pyright: ignore
-            id = "".join(choices(chars, k=5))
-            if User.query.filter_by(email=email).first() is not None:
-                flash("Email already exists!", category="error")
-            else:
-                session["current_user_username"] = username
-                session["current_user_email"] = email
-                session["current_user_password"] = password
-                session["current_user_id_temp"] = id
-                return redirect(url_for("auth.verify", current_user_id=id))
-
-        return render_template("signup.html", form=SignUpForm())
-
-    else:
+    if session.get("current_user_id") is not None:
         return redirect("/")
 
-    
+    form = SignUpForm()
+    if form.validate_on_submit():
+        if User.query.filter_by(email=form.email.data).first() is not None:
+            flash("Email already exists!", category="error")
+        else:
+            # Clear out signups that were abandoned over a day ago
+            PendingSignup.query.filter(PendingSignup.created_at < datetime.now() - timedelta(days=1)).delete()
+            pending = PendingSignup(
+                id=new_user_id(),
+                username=form.username.data,
+                email=form.email.data,
+                password_hash=generate_password_hash(form.password.data), # pyright: ignore
+            ) # pyright: ignore
+            db.session.add(pending)
+            db.session.commit()
+            session["pending_signup_id"] = pending.id
+            send_code(pending)
+            return redirect(url_for("auth.verify", current_user_id=pending.id))
+
+    return render_template("signup.html", form=form)
+
 @auth.route("/auth/login", methods=["GET", "POST"])
 def login():
     session.permanent = True
@@ -77,62 +105,36 @@ def login():
         return redirect("/")
 
 @auth.route("/auth/verify/<current_user_id>", methods=["GET", "POST"])
-@not_verified
 def verify(current_user_id):
-    email = session.get("current_user_email") #pyright:ignore
-    if "verification_code" not in session.keys():
-        session["verification_code"] = "".join(choices(digits, k=6))
-        #msg = Message("Welcome to ClassLog!", sender=Config.MAIL_USERNAME, recipients=[email])
-        #msg.html = render_template("verification_email.html", code=session["verification_code"])
-        #with mail.connect() as conn:
-        #    conn.send(msg)
-        subject = "Welcome to ClassLog!"
-        body = render_template("verification_email.html", code=session["verification_code"])
-        msg = MIMEMultipart()
-        msg["From"] = Config.MAIL_USERNAME #pyright:ignore
-        msg["To"] = email #pyright:ignore
-        msg["Subject"] = subject #pyright:ignore
-        msg.attach(MIMEText(body, "html"))
+    pending = current_pending()
+    if pending is None or pending.id != current_user_id:
+        flash("Please sign up again.", category="warning")
+        return redirect(url_for("auth.signup"))
 
-        try:
-            server = smtplib.SMTP(Config.MAIL_SERVER, Config.MAIL_PORT)
-            server.ehlo()
-            server.starttls()
-            server.ehlo()
-            server.login(Config.MAIL_USERNAME, Config.MAIL_PASSWORD) #pyright:ignore
-            server.sendmail(Config.MAIL_USERNAME, email, msg.as_string()) #pyright:ignore
-            server.quit()
-            session["verification_code_sent_time"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S") #pyright:ignore
-        except Exception as e:
-            flash("Failed to send verification email. Please try again later.", category="error")
-            print(f"Error sending email: {e}")
-        
-
-    if request.method == "POST":
-        verification_code = request.form.get("code")
-
-        if verification_code == session["verification_code"]:
-            session.pop("verification_code")
-            username = session.get("current_user_username")
-            password = session.get("current_user_password")
-            if session.get("verification_code_sent_time") and (datetime.now() - datetime.strptime(session.get("verification_code_sent_time"), "%Y-%m-%d %H:%M:%S")).total_seconds() < 600: #pyright:ignore
-                user = User(id=current_user_id, username=username, email=email, password_hash=password, verified=True) # pyright: ignore
-                db.session.add(user)
-                db.session.commit()
-                return redirect(url_for("auth.login"))
-            else:
-                return redirect(url_for("auth.resend_code"))
-
+    form = VerifyForm()
+    if form.validate_on_submit():
+        if pending.code is None or datetime.now() - pending.sent_at > CODE_LIFETIME:
+            flash("That code has expired. Use Resend to get a new one.", category="error")
+        elif not compare_digest(form.code.data.encode(), pending.code.encode()): # pyright: ignore
+            flash("Codes don't match!", category="error")
         else:
-            flash("Codes don't match!")
+            if User.query.filter_by(email=pending.email).first() is None:
+                db.session.add(User(id=pending.id, username=pending.username, email=pending.email,
+                                    password_hash=pending.password_hash, verified=True)) # pyright: ignore
+            PendingSignup.query.filter_by(email=pending.email).delete()
+            db.session.commit()
+            session.pop("pending_signup_id", None)
+            return redirect(url_for("auth.login"))
 
-    return render_template("verification.html", email=email, form=VerifyForm(), current_user_id=current_user_id)
+    return render_template("verification.html", email=pending.email, form=form, current_user_id=current_user_id)
 
-@auth.route("/auth/resend-verification-code", methods=["GET", "POST"])
+@auth.route("/auth/resend-verification-code", methods=["POST"])
 def resend_code():
-    session.pop("verification_code", None)
-    session.pop("verification_code_sent_time", None)
-    return redirect(url_for("auth.verify", current_user_id=session.get("current_user_id_temp"))) #pyright:ignore
+    pending = current_pending()
+    if pending is None:
+        return redirect(url_for("auth.signup"))
+    send_code(pending)
+    return redirect(url_for("auth.verify", current_user_id=pending.id))
 
 @auth.route("/auth/logout")
 @login_required

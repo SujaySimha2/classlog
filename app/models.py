@@ -1,3 +1,4 @@
+from datetime import datetime
 from flask_login import UserMixin
 from .exts import db, login_manager
 
@@ -10,6 +11,16 @@ class User(db.Model, UserMixin):
     verified = db.Column(db.Boolean, default=False)
     semesters = db.relationship('Semester', backref='user', lazy=True)
     subjects = db.relationship('Subject', backref='user', lazy=True)
+
+class PendingSignup(db.Model):
+    __tablename__ = 'pending_signups'
+    id = db.Column(db.String(5), primary_key=True)
+    username = db.Column(db.String(80), nullable=False)
+    email = db.Column(db.String(120), nullable=False)
+    password_hash = db.Column(db.String(256), nullable=False)
+    code = db.Column(db.String(6), nullable=True)
+    sent_at = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
 
 class Semester(db.Model):
     __tablename__ = 'semesters'
@@ -28,7 +39,7 @@ class Subject(db.Model):
     name = db.Column(db.String(80), nullable=False)
     code = db.Column(db.String(20), nullable=True)
     date_times = db.Column(db.JSON, nullable=True, default=[])
-    attendance = db.Column(db.Integer, nullable=False, default=0)
+    attendance = db.Column(db.Float, nullable=False, default=0)
     min_attendance = db.Column(db.Float, nullable=False, default=100.00)
 
 class Timetable(db.Model):
