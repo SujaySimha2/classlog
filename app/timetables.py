@@ -51,7 +51,7 @@ def move_records(period, old_start, old_end):
         save_records(subject, records)
     return moved
 
-def period_error(semester_id, subject_id, day, start_time, end_time):
+def period_error(semester_id, subject_id, day, start_time, end_time, period_id=None):
     """A message describing what is wrong with the period, or None if it is fine."""
     weekdays = [value for value, _ in TimetableForm.weekday.kwargs["choices"]]
     if not Subject.query.filter_by(id=subject_id, sid=semester_id).first():
@@ -62,6 +62,15 @@ def period_error(semester_id, subject_id, day, start_time, end_time):
         return "Please enter a start time and an end time."
     if start_time >= end_time:
         return "Start time must be before end time."
+
+    names = {subject.id: subject.name for subject in Subject.query.filter_by(sid=semester_id).all()}
+    for row in Timetable.query.filter_by(sid=semester_id, day=day).order_by(Timetable.start_time).all():
+        # The period being edited cannot clash with itself; periods that only touch are fine
+        if row.id == period_id or row.suid not in names:
+            continue
+        if row.start_time < end_time and row.end_time > start_time:
+            return (f"This clashes with {names[row.suid]} on {day}, "
+                    f"{row.start_time.strftime('%H:%M')} to {row.end_time.strftime('%H:%M')}.")
     return None
 
 @timetables_bp.route("/timetables", methods=["GET", "POST"])
@@ -130,7 +139,7 @@ def edit_period(period_id):
             end_time_str = request.form.get("end_time")
 
             start_time, end_time = parse_time(start_time_str), parse_time(end_time_str)
-            error = period_error(semester_id, subject_id, day_of_week, start_time, end_time)
+            error = period_error(semester_id, subject_id, day_of_week, start_time, end_time, period.id)
             if error:
                 flash(error, category="error")
             else:
