@@ -14,8 +14,8 @@
 
   <main class="page-main">
     <div class="page-header">
-      <h1>Your semesters</h1>
-      <p>Each semester keeps its own subjects, timetable, and attendance record.</p>
+      <h1>Your subjects</h1>
+      <!-- <p>Each semester keeps its own subjects, timetable, and attendance record.</p> -->
     </div>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
@@ -29,14 +29,17 @@
     {% endwith %}
 
     <div class="semester-grid">
-      {% for semester in semesters %}
-        <a class="semester-card" href="{{ url_for('semesters.semester_change', semester_id=semester.id) }}">
+      {% for subject in subjects %}
+      <form id="delete-{{ subject.id }}" method="POST" action="{{ url_for('subjects.delete_subject', subject_id=subject.id) }}" hidden>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      </form>
+      <div class="semester-card">
           <div class="semester-card-actions">
             <button
               type="button"
               class="semester-action action-edit"
-              aria-label="Edit {{ semester.name }}"
-              onclick="event.preventDefault(); event.stopPropagation(); window.location.href='{{ url_for('semesters.edit_semester', semester_id=semester.id) }}';"
+              aria-label="Edit {{ subject.name }}"
+              onclick="event.preventDefault(); event.stopPropagation(); window.location.href='{{ url_for('subjects.edit_subject', subject_id=subject.id) }}';"
             >
               <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M16.475 5.408l2.117 2.117m-1.414-3.53a1.5 1.5 0 0 1 2.121 0l1.293 1.292a1.5 1.5 0 0 1 0 2.122l-10.607 10.607-4.242 1.06 1.06-4.242L17.182 3.997z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -45,9 +48,9 @@
             <button
               type="button"
               class="semester-action action-delete"
-              aria-label="Delete {{ semester.name }}"
-              data-delete-url="{{ url_for('semesters.delete_semester', semester_id=semester.id) }}"
-              data-semester-name="{{ semester.name }}"
+              aria-label="Delete {{ subject.name }}"
+              data-delete-form="delete-{{ subject.id }}"
+              data-semester-name="{{ subject.name }}"
               onclick="event.preventDefault(); event.stopPropagation(); confirmDeleteSemester(this);"
             >
               <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -55,16 +58,19 @@
               </svg>
             </button>
           </div>
-          <p class="semester-name">{{ semester.name }}</p>
-          <p class="semester-dates">{{ semester.start_date.strftime('%b %-d, %Y') }} &ndash; {{ semester.end_date.strftime('%b %-d, %Y') }}</p>
-        </a>
+          <p class="semester-name">{{ subject.name }}</p>
+          <br />
+          <p class="semester-dates">Code: {{ subject.code }}</p>
+          <br />
+          <p class="semester-dates">Minimum attendance: {{ subject.min_attendance }}%</p>
+        </div>
       {% endfor %}
 
-      <a class="semester-card create-card" href="{{ url_for('semesters.create_semester') }}">
+      <a class="semester-card create-card" href="{{ url_for('subjects.create_subject') }}">
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         </svg>
-        <span>Create semester</span>
+        <span>Create subject</span>
       </a>
     </div>
   </main>
@@ -72,9 +78,9 @@
   <script>
     function confirmDeleteSemester(button) {
       var name = button.getAttribute('data-semester-name');
-      var url = button.getAttribute('data-delete-url');
+      var form = document.getElementById(button.getAttribute('data-delete-form'));
       if (window.confirm('Delete "' + name + '"? This cannot be undone.')) {
-        window.location.href = url;
+        form.submit();
       }
     }
   </script>

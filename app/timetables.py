@@ -114,7 +114,7 @@ def edit_period(period_id):
         flash("Please select a valid semester to edit timetable entries.", category="warning")
         return redirect(url_for("semesters.list_semesters"))
 
-@timetables_bp.route("/timetables/<period_id>/delete", methods=["GET", "POST"])
+@timetables_bp.route("/timetables/<period_id>/delete", methods=["POST"])
 @login_required
 def delete_period(period_id):
     semester_id = session.get("current_semester_id")

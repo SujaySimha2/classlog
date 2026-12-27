@@ -52,6 +52,7 @@
       <div class="otp-resend">
         Didn't get a code?
         <form method="POST" action="{{ url_for('auth.resend_code') }}" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit">Resend it</button>
         </form>
       </div>

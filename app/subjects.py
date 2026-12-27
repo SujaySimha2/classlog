@@ -62,7 +62,7 @@ def manage_subjects():
         flash("Please select a valid semester to manage subjects.", category="warning")
         return redirect(url_for("semesters.list_semesters"))
 
-@subjects_bp.route("/subjects/<subject_id>/delete", methods=["GET", "POST"])
+@subjects_bp.route("/subjects/<subject_id>/delete", methods=["POST"])
 @login_required
 def delete_subject(subject_id):
     semester_id = session.get("current_semester_id")

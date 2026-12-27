@@ -67,7 +67,7 @@ def semester_change(semester_id):
         abort(404)
     return redirect(url_for("index.index_page"))
 
-@semesters_bp.route("/semesters/<semester_id>/delete", methods=["GET", "POST"])
+@semesters_bp.route("/semesters/<semester_id>/delete", methods=["POST"])
 @login_required
 def delete_semester(semester_id):
     uid = session.get("current_user_id")

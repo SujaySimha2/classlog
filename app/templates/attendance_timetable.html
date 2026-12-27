@@ -40,7 +40,10 @@
         <div class="mark-attendance-cta">
           <h2>Holiday</h2>
           <p>{{ holiday_reason or "No classes are scheduled on this day." }}</p>
-          <a class="btn-secondary" href="{{ url_for('attendance.unmark_holiday', date=selected_date) }}">Undo holiday</a>
+          <form method="POST" action="{{ url_for('attendance.unmark_holiday', date=selected_date) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn-secondary">Undo holiday</button>
+          </form>
         </div>
       {% else %}
         
@@ -77,6 +80,9 @@
               {% set delete_label = 'Mark this period as not held' %}
 
               <div class="period-card">
+                <form id="skip-{{ loop.index }}" method="POST" action="{{ delete_url }}" hidden>
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                </form>
                 <details class="period-edit">
                   <summary class="period-card-top">
                     <div class="period-card-info">
@@ -94,16 +100,17 @@
                           <path d="M16.475 5.408l2.117 2.117m-1.414-3.53a1.5 1.5 0 0 1 2.121 0l1.293 1.292a1.5 1.5 0 0 1 0 2.122l-10.607 10.607-4.242 1.06 1.06-4.242L17.182 3.997z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                       </span>
-                      <a
+                      <button
                         class="semester-action action-delete"
-                        href="{{ delete_url }}"
+                        type="submit"
+                        form="skip-{{ loop.index }}"
                         aria-label="{{ delete_label }}"
                         onclick="return window.confirm('{{ delete_msg }}');"
                       >
                         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                           <path d="M4 7H20M9 7V5C9 4.44772 9.44772 4 10 4H14C14.5523 4 15 4.44772 15 5V7M18 7L17.3 19.1C17.2 19.99 16.44 20.67 15.55 20.67H8.45C7.56 20.67 6.8 19.99 6.7 19.1L6 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
-                      </a>
+                      </button>
                     </div>
                   </summary>
 
@@ -205,7 +212,10 @@
         {% if periods %}
           <hr class="section-divider">
           <div class="holiday-row">
-            <a class="btn-secondary" href="{{ url_for('attendance.mark_holiday', date=selected_date) }}">Mark this day as a holiday</a>
+            <form method="POST" action="{{ url_for('attendance.mark_holiday', date=selected_date) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn-secondary">Mark this day as a holiday</button>
+            </form>
           </div>
         {% endif %}
       {% endif %}

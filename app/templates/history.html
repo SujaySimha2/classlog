@@ -60,6 +60,9 @@
                 <div class="history-actions is-empty"></div>
               </div>
               {% else %}
+              <form id="delete-{{ field_id }}" method="POST" action="{{ url_for('attendance.delete_attendance', subject_id=subject.id, date=record_date, start=record_start) }}" hidden>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              </form>
               <details class="history-edit">
               <summary class="history-row">
                 {{ row_info }}
@@ -72,16 +75,17 @@
                       <path d="M16.475 5.408l2.117 2.117m-1.414-3.53a1.5 1.5 0 0 1 2.121 0l1.293 1.292a1.5 1.5 0 0 1 0 2.122l-10.607 10.607-4.242 1.06 1.06-4.242L17.182 3.997z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                   </span>
-                  <a
+                  <button
                     class="history-action action-delete"
-                    href="{{ url_for('attendance.delete_attendance', subject_id=subject.id, date=record_date, start=record_start) }}"
+                    type="submit"
+                        form="delete-{{ field_id }}"
                     aria-label="Delete this record"
                     onclick="return window.confirm('Delete this attendance record? This cannot be undone.');"
                   >
                     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <path d="M4 7H20M9 7V5C9 4.44772 9.44772 4 10 4H14C14.5523 4 15 4.44772 15 5V7M18 7L17.3 19.1C17.2 19.99 16.44 20.67 15.55 20.67H8.45C7.56 20.67 6.8 19.99 6.7 19.1L6 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
-                  </a>
+                  </button>
                 </div>
               </summary>
 

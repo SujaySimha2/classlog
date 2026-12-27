@@ -318,7 +318,7 @@ def mark_all():
     flash("Attendance updated successfully.", category="success")
     return redirect(url_for("attendance.mark_attendance", date=date))
 
-@attendance_bp.route("/attendance/mark/skip", methods=["GET", "POST"])
+@attendance_bp.route("/attendance/mark/skip", methods=["POST"])
 @login_required
 def skip_period():
     semester_id = session.get("current_semester_id")
@@ -344,7 +344,7 @@ def skip_period():
     flash("Attendance updated successfully.", category="success")
     return redirect(url_for("attendance.mark_attendance", date=date if parse_date(date) else None))
 
-@attendance_bp.route("/attendance/mark/holiday", methods=["GET", "POST"])
+@attendance_bp.route("/attendance/mark/holiday", methods=["POST"])
 @login_required
 def mark_holiday():
     date = request.args.get("date")
@@ -364,7 +364,7 @@ def mark_holiday():
         flash("Holiday already marked for this date.", category="warning")
     return redirect(url_for("attendance.mark_attendance", date=date.strftime("%Y-%m-%d")))
 
-@attendance_bp.route("/attendance/unmark/holiday", methods=["GET", "POST"])
+@attendance_bp.route("/attendance/unmark/holiday", methods=["POST"])
 @login_required
 def unmark_holiday():
     date = request.args.get("date")
@@ -415,7 +415,7 @@ def record_at(records, date, start):
     """The record stored at this date and start time, whatever its status, or None."""
     return next((r for r in records if r[1] == date and r[2] == start), None)
 
-@attendance_bp.route("/attendance/<subject_id>/delete", methods=["GET", "POST"])
+@attendance_bp.route("/attendance/<subject_id>/delete", methods=["POST"])
 @login_required
 def delete_attendance(subject_id):
     semester_id = session.get("current_semester_id")
