@@ -29,13 +29,18 @@
     {% endwith %}
 
     {% for subject in subjects %}
+      {% set records = records_by_subject[subject.id] %}
       <div class="history-group">
         <h2 class="history-group-title">{{ subject.name }}</h2>
 
-        {% if subject.date_times != [] %}
+        {% if records %}
           <div class="history-rows">
-            {% for record in subject.date_times %}
-              <div class="history-row">
+            {% for record in records %}
+              {% set record_date = record[1].strftime('%Y-%m-%d') %}
+              {% set record_start = record[2].strftime('%H:%M') %}
+              {% set field_id = subject.id ~ '-' ~ loop.index %}
+
+              {% set row_info %}
                 <div class="history-date">
                   <p class="history-day">{{ record[1].strftime('%A') }}</p>
                   <p class="history-full-date">{{ record[1].strftime('%b %-d, %Y') }}</p>
@@ -44,34 +49,68 @@
                 <div class="history-time">
                   {{ record[2].strftime('%-I:%M %p') }} &ndash; {{ record[3].strftime('%-I:%M %p') }}
                 </div>
+              {% endset %}
 
-                <span class="status-pill status-{{ record.status }}">
-                  {{ 'Present' if record[4] == 'present' else 'Absent' }}
+              {% if record[4] == 'skipped' %}
+              <div class="history-row">
+                {{ row_info }}
+                <span class="status-pill status-muted">
+                  {{ 'Replaced by ' ~ record[5] if record[5] else 'Cancelled' }}
                 </span>
+                <div class="history-actions is-empty"></div>
+              </div>
+              {% else %}
+              <details class="history-edit">
+              <summary class="history-row">
+                {{ row_info }}
+
+                <span class="status-pill status-{{ record[4] }}">{{ record[4]|capitalize }}</span>
 
                 <div class="history-actions">
-                  <a
-                    class="history-action action-edit"
-                    href="{{ url_for('attendance.edit_attendance', subject_id=subject.id, id=loop.index0) }}"
-                    aria-label="Edit this record"
-                  >
+                  <span class="history-action action-edit" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <path d="M16.475 5.408l2.117 2.117m-1.414-3.53a1.5 1.5 0 0 1 2.121 0l1.293 1.292a1.5 1.5 0 0 1 0 2.122l-10.607 10.607-4.242 1.06 1.06-4.242L17.182 3.997z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
-                  </a>
-                  <button
-                    type="button"
+                  </span>
+                  <a
                     class="history-action action-delete"
+                    href="{{ url_for('attendance.delete_attendance', subject_id=subject.id, date=record_date, start=record_start) }}"
                     aria-label="Delete this record"
-                    data-delete-url="{{ url_for('attendance.delete_attendance', subject_id=subject.id, id=loop.index0) }}"
-                    onclick="confirmDeleteAttendance(this);"
+                    onclick="return window.confirm('Delete this attendance record? This cannot be undone.');"
                   >
                     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                       <path d="M4 7H20M9 7V5C9 4.44772 9.44772 4 10 4H14C14.5523 4 15 4.44772 15 5V7M18 7L17.3 19.1C17.2 19.99 16.44 20.67 15.55 20.67H8.45C7.56 20.67 6.8 19.99 6.7 19.1L6 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
-                  </button>
+                  </a>
                 </div>
-              </div>
+              </summary>
+
+              <form method="POST" action="{{ url_for('attendance.edit_attendance', subject_id=subject.id, date=record_date, start=record_start) }}" class="history-edit-form" novalidate>
+                {{ form.hidden_tag() }}
+
+                <div class="field-group">
+                  <label for="date-{{ field_id }}">Date</label>
+                  <input type="date" id="date-{{ field_id }}" name="date" value="{{ record_date }}">
+                </div>
+
+                <div class="period-edit-times">
+                  <div class="field-group">
+                    <label for="start-{{ field_id }}">Start time</label>
+                    <input type="time" id="start-{{ field_id }}" name="start_time" value="{{ record_start }}">
+                  </div>
+                  <div class="field-group">
+                    <label for="end-{{ field_id }}">End time</label>
+                    <input type="time" id="end-{{ field_id }}" name="end_time" value="{{ record[3].strftime('%H:%M') }}">
+                  </div>
+                </div>
+
+                <div class="status-actions">
+                  <button type="submit" name="status" value="present" class="btn-status btn-present">Present</button>
+                  <button type="submit" name="status" value="absent" class="btn-status btn-absent">Absent</button>
+                </div>
+              </form>
+              </details>
+              {% endif %}
             {% endfor %}
           </div>
         {% else %}
@@ -80,15 +119,6 @@
       </div>
     {% endfor %}
   </main>
-
-  <script>
-    function confirmDeleteAttendance(button) {
-      var url = button.getAttribute('data-delete-url');
-      if (window.confirm('Delete this attendance record? This cannot be undone.')) {
-        window.location.href = url;
-      }
-    }
-  </script>
 
 </body>
 </html>

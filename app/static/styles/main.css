@@ -1522,3 +1522,56 @@ a {
     gap: 0.75rem;
   }
 }
+
+/* ---------- History inline edit ---------- */
+
+/* Wrapper: one record row and its edit form share a border */
+.history-edit {
+  border: 1px solid var(--border);
+}
+
+.history-edit > .history-row {
+  border: none;
+}
+
+/* Inline edit form inside a history record */
+.history-edit-form {
+  margin: 0 1.25rem;
+  padding-bottom: 1.25rem;
+}
+
+/* History record: the row is the toggle, so hide the default marker */
+.history-edit > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.history-edit > summary::-webkit-details-marker {
+  display: none;
+}
+
+.history-edit > summary:hover .action-edit,
+.history-edit[open] > summary .action-edit {
+  opacity: 1;
+  color: var(--accent-hover);
+}
+
+.history-edit-form {
+  border-top: 1px dashed var(--border);
+  padding-top: 1rem;
+}
+
+.history-edit-form .status-actions {
+  margin-top: 0;
+}
+
+/* Not held rows: keeps the label aligned with rows that have icons */
+.history-actions.is-empty {
+  width: calc(60px + 0.4rem);
+}
+
+@media (max-width: 480px) {
+  .history-actions.is-empty {
+    display: none;
+  }
+}

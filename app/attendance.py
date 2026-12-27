@@ -364,86 +364,104 @@ def unmark_holiday():
 @login_required
 def attendance_history():
     semester_id = session.get("current_semester_id")
-    if Semester.query.filter_by(id=semester_id).first().uid == session.get("current_user_id"): #pyright:ignore
-        subjects = Subject.query.filter_by(sid=semester_id).all()
-        for subject in subjects:
-            for record in subject.date_times:
-                record[1] = datetime.datetime.strptime(record[1], "%Y-%m-%d").date()
-                record[2] = datetime.datetime.strptime(record[2], "%H:%M").time()
-                record[3] = datetime.datetime.strptime(record[3], "%H:%M").time()
-            subject.date_times.sort(key=lambda x: datetime.datetime.combine(x[1], x[2]))
-        return render_template("history.html", subjects=subjects)
-    else:
+    semester = Semester.query.filter_by(id=semester_id).first()
+    if not semester or semester.uid != session.get("current_user_id"):
         flash("Please select a valid semester to view attendance history.", category="warning")
         return redirect(url_for("semesters.list_semesters"))
+
+    subjects = Subject.query.filter_by(sid=semester_id).all()
+    # Which subject held a class in each slot: {(date, start): subject name}
+    held_by = {(record[1], record[2]): subject.name for subject in subjects
+               for record in (subject.date_times or []) if record[4] != "skipped"}
+
+    records_by_subject = {}
+    for subject in subjects:
+        # Sorted, converted copies: the stored records are never touched
+        records_by_subject[subject.id] = [
+            [record[0],
+             datetime.datetime.strptime(record[1], "%Y-%m-%d").date(),
+             datetime.datetime.strptime(record[2], "%H:%M").time(),
+             datetime.datetime.strptime(record[3], "%H:%M").time(),
+             record[4],
+             held_by.get((record[1], record[2])) if record[4] == "skipped" else None]
+            for record in sorted(subject.date_times or [], key=lambda r: (r[1], r[2]))
+        ]
+    return render_template("history.html", subjects=subjects, records_by_subject=records_by_subject,
+                           form=AttendanceForm())
+
+def record_at(records, date, start):
+    """The record stored at this date and start time, whatever its status, or None."""
+    return next((r for r in records if r[1] == date and r[2] == start), None)
 
 @attendance_bp.route("/attendance/<subject_id>/delete", methods=["GET", "POST"])
 @login_required
 def delete_attendance(subject_id):
     semester_id = session.get("current_semester_id")
     subject = Subject.query.filter_by(id=subject_id, sid=semester_id).first()
-    id = request.args.get("id")
-    if subject and subject.user.id == session.get("current_user_id"): #pyright:ignore
-        attendance_list = list(subject.date_times)
-        attendance_list.pop(int(id)) #pyright:ignore
-        subject.date_times = attendance_list
-        flag_modified(subject, "date_times")
-        db.session.add(subject)
-        db.session.commit()
-        flash("Attendance records deleted successfully.", category="success")
-        return redirect(url_for("attendance.attendance_history"))
-    else:
-        flash("Subject not found or you do not have permission to delete attendance records.", category="error")
-        return redirect(url_for("attendance.attendance_history"))
+    date = request.args.get("date")
+    start = request.args.get("start")
 
-@attendance_bp.route("/attendance/<subject_id>/edit", methods=["GET", "POST"])
+    if not subject or subject.user.id != session.get("current_user_id"):
+        flash("Subject not found or you do not have permission to delete attendance records.", category="error")
+    elif not (record := record_at(subject.date_times or [], date, start)):
+        flash("That record no longer exists.", category="warning")
+    elif record[4] == "skipped":
+        flash("A class that was not held cannot be deleted.", category="warning")
+    else:
+        save_records(subject, remove_record(subject.date_times, date, start))
+        db.session.commit()
+        flash("Attendance record deleted successfully.", category="success")
+    return redirect(url_for("attendance.attendance_history"))
+
+@attendance_bp.route("/attendance/<subject_id>/edit", methods=["POST"])
 @login_required
 def edit_attendance(subject_id):
     semester_id = session.get("current_semester_id")
     subject = Subject.query.filter_by(id=subject_id, sid=semester_id).first()
-    id = request.args.get("id")
-    if subject and subject.user.id == session.get("current_user_id"): #pyright:ignore
-        form = AttendanceForm()
-        form.subject.choices = [(subject.id, subject.name)]
-        form.date.default = datetime.datetime.strptime(subject.date_times[int(id)][1], "%Y-%m-%d").date() #pyright:ignore
-        form.start_time.default = datetime.datetime.strptime(subject.date_times[int(id)][2], "%H:%M").time() #pyright:ignore
-        form.end_time.default = datetime.datetime.strptime(subject.date_times[int(id)][3], "%H:%M").time() #pyright:ignore
-        form.process()
-        if request.method == "POST":
-            date_str = request.form.get("date")
-            start_time_str = request.form.get("start_time")
-            end_time_str = request.form.get("end_time")
-            status = request.form.get("status")
+    old_date = request.args.get("date")
+    old_start = request.args.get("start")
 
-            if not date_str:
-                flash("Please select a date.", category="error")
-                return redirect(url_for("attendance.edit_attendance", subject_id=subject_id, id=id))
-            elif not start_time_str:
-                flash("Please select a start time.", category="error")
-                return redirect(url_for("attendance.edit_attendance", subject_id=subject_id, id=id))
-            elif not end_time_str:
-                flash("Please select an end time.", category="error")
-                return redirect(url_for("attendance.edit_attendance", subject_id=subject_id, id=id))
-            elif datetime.datetime.strptime(start_time_str, "%H:%M") >= datetime.datetime.strptime(end_time_str, "%H:%M"):
-                flash("Start time must be before end time.", category="error")
-                return redirect(url_for("attendance.edit_attendance", subject_id=subject_id, id=id))
-            elif datetime.datetime.strptime(date_str, "%Y-%m-%d").date() < Semester.query.filter_by(id=semester_id).first().start_date or datetime.datetime.strptime(date_str, "%Y-%m-%d").date() > Semester.query.filter_by(id=semester_id).first().end_date: #pyright:ignore
-                flash("Date must be within the semester duration.", category="error")
-                return redirect(url_for("attendance.edit_attendance", subject_id=subject_id, id=id))
-
-            attendance_list = list(subject.date_times)
-            attendance_list[int(id)] = [subject.id, date_str, start_time_str, end_time_str, status] #pyright:ignore
-            subject.date_times = attendance_list
-
-            present_count = sum(1 for record in attendance_list if record[4] == "present")
-            total_count = len(attendance_list)
-            subject.attendance = float((present_count / total_count) * 100) if total_count > 0 else 0
-
-            db.session.add(subject)
-            db.session.commit()
-            flash("Attendance updated successfully.", category="success")
-            return redirect(url_for("attendance.attendance_history"))
-        return render_template("edit_attendance.html", form=form, subject_id=subject_id, id=id)
-    else:
+    if not subject or subject.user.id != session.get("current_user_id"):
         flash("Subject not found or you do not have permission to edit attendance records.", category="error")
         return redirect(url_for("attendance.attendance_history"))
+    record = record_at(subject.date_times or [], old_date, old_start)
+    if not record:
+        flash("That record no longer exists.", category="warning")
+        return redirect(url_for("attendance.attendance_history"))
+    if record[4] == "skipped":
+        flash("A class that was not held cannot be edited.", category="warning")
+        return redirect(url_for("attendance.attendance_history"))
+
+    date_str = request.form.get("date", "")
+    start_time_str = request.form.get("start_time", "")
+    end_time_str = request.form.get("end_time", "")
+    status = request.form.get("status")
+
+    def retry(message):
+        flash(message, category="error")
+        return redirect(url_for("attendance.attendance_history"))
+
+    try:
+        day = datetime.datetime.strptime(date_str, "%Y-%m-%d").date()
+        start = datetime.datetime.strptime(start_time_str, "%H:%M")
+        end = datetime.datetime.strptime(end_time_str, "%H:%M")
+    except ValueError:
+        return retry("Please enter a valid date, start time and end time.")
+    semester = Semester.query.filter_by(id=semester_id).first()
+    if start >= end:
+        return retry("Start time must be before end time.")
+    if not semester.start_date <= day <= semester.end_date:
+        return retry("Date must be within the semester duration.")
+    if status not in ("present", "absent"):
+        return retry("Invalid status.")
+
+    moved = (date_str, start_time_str) != (old_date, old_start)
+    if moved and find_record(subject.date_times, date_str, start_time_str) is not None:
+        return retry("Attendance record already exists for this time.")
+
+    new_record = [subject.id, date_str, start_time_str, end_time_str, status]
+    records = remove_record(subject.date_times, old_date, old_start)
+    save_records(subject, put_record(records, new_record))
+    db.session.commit()
+    flash("Attendance updated successfully.", category="success")
+    return redirect(url_for("attendance.attendance_history"))
