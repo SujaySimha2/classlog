@@ -4,6 +4,7 @@ from flask_login import login_required
 from .exts import db
 from .models import Timetable, Subject, Semester
 from .forms import TimetableForm
+from .attendance import save_records
 #---------------------------------------------------------
 from random import choices
 from string import ascii_uppercase, ascii_lowercase, digits
@@ -16,6 +17,39 @@ def parse_time(value):
         return datetime.strptime(value or "", "%H:%M").time()
     except ValueError:
         return None
+
+def move_records(period, old_start, old_end):
+    """
+    Keeps recorded classes attached to a period whose times changed.
+    Returns how many records moved. The caller commits.
+    """
+    new_start = period.start_time.strftime("%H:%M")
+    new_end = period.end_time.strftime("%H:%M")
+    subject = Subject.query.filter_by(id=period.suid, sid=period.sid).first()
+    # Another period of this subject still starts at the old time: its records stay
+    shared = any(row.id != period.id and row.start_time.strftime("%H:%M") == old_start
+                 for row in Timetable.query.filter_by(sid=period.sid, suid=period.suid, day=period.day).all())
+    if not subject or shared or (old_start, old_end) == (new_start, new_end):
+        return 0
+
+    records = [list(record) for record in (subject.date_times or [])]
+    taken = {(record[1], record[2]) for record in records}
+    moved = 0
+    for record in records:
+        if record[2] != old_start or datetime.strptime(record[1], "%Y-%m-%d").strftime("%A") != period.day:
+            continue
+        # Never stack two records on one slot
+        if new_start != old_start and (record[1], new_start) in taken:
+            continue
+        # An end time that was changed for one particular day is kept, if it still makes sense
+        if record[3] == old_end or record[3] <= new_start:
+            record[3] = new_end
+        record[2] = new_start
+        moved += 1
+
+    if moved:
+        save_records(subject, records)
+    return moved
 
 def period_error(semester_id, subject_id, day, start_time, end_time):
     """A message describing what is wrong with the period, or None if it is fine."""
@@ -101,12 +135,23 @@ def edit_period(period_id):
             if error:
                 flash(error, category="error")
             else:
+                old_subject_id, old_day = period.suid, period.day
+                old_start = period.start_time.strftime("%H:%M")
+                old_end = period.end_time.strftime("%H:%M")
+
                 period.suid = subject_id
                 period.day = day_of_week
                 period.start_time = start_time
                 period.end_time = end_time
+                # Records only follow a change of time, not of subject or weekday
+                moved = 0
+                if (period.suid, period.day) == (old_subject_id, old_day):
+                    moved = move_records(period, old_start, old_end)
                 db.session.commit()
-                flash("Period updated successfully.", category="success")
+                message = "Period updated successfully."
+                if moved:
+                    message += f" Recorded classes moved with it: {moved}."
+                flash(message, category="success")
                 return redirect(url_for("timetables.manage_timetables"))
 
         return redirect(url_for("timetables.manage_timetables"))
