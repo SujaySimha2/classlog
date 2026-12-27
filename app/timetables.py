@@ -128,7 +128,6 @@ def edit_period(period_id):
             day_of_week = request.form.get("weekday")
             start_time_str = request.form.get("start_time")
             end_time_str = request.form.get("end_time")
-            print(f"Received data: subject_id={subject_id}, day_of_week={day_of_week}, start_time={start_time_str}, end_time={end_time_str}")
 
             start_time, end_time = parse_time(start_time_str), parse_time(end_time_str)
             error = period_error(semester_id, subject_id, day_of_week, start_time, end_time)
