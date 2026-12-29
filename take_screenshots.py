@@ -105,6 +105,7 @@ def run(prepare=lambda context: None, **launch):
             return context.new_page()
 
         page = new_page(1280, 800)
+        capture(page, "landing", "/")
         capture(page, "signup", "/auth/signup")
         capture(page, "login", "/auth/login")
         page.goto(BASE + "/auth/signup")

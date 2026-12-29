@@ -7,3 +7,6 @@ db = SQLAlchemy()
 migrate = Migrate()
 login_manager = LoginManager()
 csrf = CSRFProtect()
+
+from authlib.integrations.flask_client import OAuth
+oauth = OAuth()

@@ -1,23 +1,29 @@
 from flask import Blueprint, flash, redirect, render_template, request
-from flask import session, url_for
+from flask import current_app, session, url_for
 from flask_login import login_user, logout_user, login_required
 from werkzeug.security import check_password_hash, generate_password_hash
-from sqlalchemy import case, or_
+from sqlalchemy import case, func, or_
 from sqlalchemy.dialects.sqlite import insert
 # -----------------------------------------------------------------------
 from datetime import timedelta, datetime
-from secrets import choice, compare_digest
+from secrets import choice, compare_digest, token_urlsafe
 from string import ascii_uppercase, ascii_lowercase, digits
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 # ---------------------------------------------------------
-from .exts import db
+from .exts import db, oauth
 from .forms import SignUpForm, LoginForm, VerifyForm
 from .models import User, PendingSignup, LoginThrottle
 from config import Config
 
 auth = Blueprint("auth", __name__)
+
+oauth.register(
+    "google",
+    server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
+    client_kwargs={"scope": "openid email profile"},
+)
 
 CODE_LIFETIME = timedelta(minutes=10)
 MAX_ATTEMPTS = 5                        # wrong guesses allowed per code
@@ -214,3 +220,52 @@ def logout():
     logout_user()
     session.pop("current_user_id", None)
     return redirect(url_for("auth.login"))
+
+@auth.route("/auth/google")
+def google_login():
+    if session.get("current_user_id") is not None:
+        return redirect("/")
+    if not (current_app.config.get("GOOGLE_CLIENT_ID") and current_app.config.get("GOOGLE_CLIENT_SECRET")):
+        flash("Google sign-in is not set up yet.", category="warning")
+        return redirect(url_for("auth.login"))
+    try:
+        return oauth.google.authorize_redirect(url_for("auth.google_callback", _external=True))
+    except Exception as e:
+        print(f"Google sign-in could not start: {e}")
+        flash("Could not reach Google. Please try again.", category="error")
+        return redirect(url_for("auth.login"))
+
+@auth.route("/auth/google/callback")
+def google_callback():
+    try:
+        # Also checks the state value and the signature of Google's ID token
+        info = oauth.google.authorize_access_token().get("userinfo")
+    except Exception as e:
+        print(f"Google sign-in failed: {e}")
+        info = None
+
+    if not info or not info.get("email") or not info.get("email_verified"):
+        flash("Google sign-in did not finish. Please try again.", category="error")
+        return redirect(url_for("auth.login"))
+
+    email = info["email"]
+    user = User.query.filter(func.lower(User.email) == email.lower()).first()
+    if user is None:
+        user = User(
+            id=new_user_id(),
+            username=(info.get("name") or email.split("@")[0])[:80],
+            email=email,
+            password_hash=generate_password_hash(token_urlsafe(32)),    # no usable password
+            verified=True,
+        ) # pyright: ignore
+        db.session.add(user)
+
+    PendingSignup.query.filter(func.lower(PendingSignup.email) == email.lower()).delete(synchronize_session=False)
+    db.session.commit()
+
+    session.permanent = True
+    login_user(user)
+    session["current_user_id"] = user.id
+    session.pop("pending_signup_id", None)
+    session.pop("current_semester_id", None)
+    return redirect(url_for("semesters.list_semesters"))

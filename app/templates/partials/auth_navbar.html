@@ -1,5 +1,8 @@
-<nav class="navbar">
-  <a class="navbar-link" href="{{ other_page_url }}">{{ other_page_label }}</a>
+<nav class="navbar landing-navbar">
+  <ul class="navbar-links">
+    <li><a class="navbar-link" href="{{ url_for('index.index_page') }}">Home</a></li>
+    <li><a class="navbar-link" href="{{ other_page_url }}">{{ other_page_label }}</a></li>
+  </ul>
   <a class="navbar-brand" href="/">
     <img src="{{ url_for('static', filename='assets/logo.png') }}" alt="ClassLog logo">
     <span>ClassLog</span>

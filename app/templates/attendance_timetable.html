@@ -23,6 +23,7 @@
 
       <div class="date-nav">
         <a class="date-nav-link" href="{{ url_for('attendance.mark_attendance', date=prev_date) }}">&larr; {{ prev_date }}</a>
+        <a class="date-nav-link date-nav-today" href="{{ url_for('attendance.mark_attendance') }}">Today</a>
         <a class="date-nav-link" href="{{ url_for('attendance.mark_attendance', date=next_date) }}">{{ next_date }} &rarr;</a>
       </div>
 

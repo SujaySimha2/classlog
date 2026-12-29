@@ -24,9 +24,12 @@
       <div>
         <h1>How many classes can you still miss?</h1>
         <p>Your college gave you a percentage. ClassLog turns it into a number you can use on a sleepy Tuesday morning.</p>
-        <div class="landing-actions">
+        <div class="landing-signin">
+          <div class="landing-actions">
           <a class="btn-primary" href="{{ url_for('auth.signup') }}">Create an account</a>
           <a class="btn-secondary" href="{{ url_for('auth.login') }}">Log in</a>
+        </div>
+          {% include 'partials/google_signin.html' %}
         </div>
       </div>
 

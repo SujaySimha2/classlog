@@ -7,7 +7,7 @@ Created on 10 September 2026 16∶30∶12 IST
 from flask import Flask, flash, redirect, url_for
 from flask_wtf.csrf import CSRFError
 from config import DevelopmentConfig
-from .exts import db, migrate, login_manager, csrf
+from .exts import db, migrate, login_manager, csrf, oauth
 from .main import index
 from .auth import auth
 from .semesters import semesters_bp
@@ -31,6 +31,7 @@ def register_extensions(app):
     # A token stays valid for as long as the session does, so open tabs do not expire
     app.config.setdefault("WTF_CSRF_TIME_LIMIT", None)
     csrf.init_app(app)
+    oauth.init_app(app)
 
     @app.errorhandler(CSRFError)
     def handle_csrf_error(error):

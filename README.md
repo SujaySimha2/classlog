@@ -8,25 +8,23 @@
   Know exactly how many classes you can miss, before you miss them.
 </p>
 
-![The dashboard, showing attendance for four subjects](screenshots/dashboard.png)
+![The landing page, with a sample register of classes](screenshots/landing.png)
 
-Every college has an attendance rule, and it is usually a single number: 75%, 85%, whatever yours insists on. What it never tells you is what that means on a particular Tuesday morning. Can you sleep in? How many of these can you afford to lose? And if you are already below the line, is there a way back?
+Your college gave you an attendance rule, usually one number like 75%. What it never tells you is what that means on a particular Tuesday morning. Can you skip this one? How many can you afford to lose this semester? And if you're already under the line, what does getting back look like?
 
-ClassLog answers those questions. Set up your semester and weekly timetable once, mark each class with a single tap, and let it do the arithmetic.
+ClassLog answers those questions. Enter your semester and weekly timetable once, tap each class as present or absent, and it does the arithmetic for every subject.
 
-## What you get
+## What it does
 
-**A straight answer per subject.** Each card shows your current percentage and tells you how many more classes you can skip, or how many you need to attend in a row to recover. If the minimum is out of reach, it says so rather than letting you hope.
+**A straight answer per subject.** Each subject shows your current percentage, how many more classes you can skip, or how many you need to attend in a row to recover. If the minimum is out of reach, it says so.
 
-The rings are coloured by how much room you have: green when you are more than five points clear, white when you are close, amber just below the line and red well below it.
+**Marking that takes seconds.** Open a day and its classes are already listed, and a Today button brings you back from wherever you have wandered. Mark them one at a time or all at once. Anything that didn't go to plan has a place: a lecturer swap, a cancelled class, an extra session, a holiday. A skipped class can be brought back with one tap.
 
-**Marking that takes seconds.** Open a day and your classes are already there. Mark them one by one or all at once.
+**A timetable that knows the date.** When a timetable changes, the new version applies from today, and past weeks keep the timetable they had. If today's class is already marked, the change starts tomorrow. Until you've marked anything in a semester, edits apply to every week, which is what you want while setting up.
 
-**Room for how college really works.** Another lecturer takes the slot, an extra class appears out of nowhere, a period gets moved or cancelled, the whole day turns out to be a holiday. Each of these has its place, and a skipped class can be brought back if you change your mind.
+**A history you can fix.** Every recorded class, grouped by subject, with edit and delete for the day you pressed the wrong button.
 
-**A timetable that remembers.** When your timetable changes mid-semester, the new one applies from today and past weeks stay as they happened. Fixing a typo instead? Tick "Correct past weeks too".
-
-**A history you can fix.** Every recorded class, grouped by subject, with edit and delete for the day you pressed Absent by mistake.
+**Semesters that behave.** Shorten a semester and the classes outside its dates stop counting, without being deleted. Extend it again and they come back.
 
 ## A tour
 
@@ -34,7 +32,7 @@ The rings are coloured by how much room you have: green when you are more than f
 
 ![Marking attendance for a day](screenshots/mark-attendance.png)
 
-### Timetable
+### Your timetable
 
 ![Weekly timetable](screenshots/timetable.png)
 
@@ -79,7 +77,7 @@ The rings are coloured by how much room you have: green when you are more than f
 
 ## Running it yourself
 
-You will need Python 3 and an email account that can send over SMTP. Gmail works with an [app password](https://support.google.com/accounts/answer/185833).
+You'll need Python 3 and an email account that can send over SMTP. Gmail works with an [app password](https://support.google.com/accounts/answer/185833).
 
 ```bash
 python -m venv venv
@@ -93,9 +91,13 @@ Create a `.env` file in the project root:
 SECRET_KEY=a-long-random-string
 MAIL_USERNAME=you@gmail.com
 MAIL_PASSWORD=your-app-password
+GOOGLE_CLIENT_ID=your-client-id
+GOOGLE_CLIENT_SECRET=your-client-secret
 ```
 
-Set up the database and start the app. Run these from the project root, because the database is created in the folder you run them from.
+The two Google values are only needed for "Continue with Google". To get them, open the [Google Cloud console](https://console.cloud.google.com/), set up the OAuth consent screen, and create an OAuth client ID of type "Web application". Add `http://127.0.0.1:5000/auth/google/callback` as an authorised redirect URI, plus the matching address of your live site if you have one.
+
+Then set up the database and start the app. Run these from the project root, since the database is created in the folder you run them from.
 
 ```bash
 flask --app run db init           # only if there is no migrations folder
@@ -104,9 +106,17 @@ flask --app run db upgrade
 python run.py
 ```
 
-Then open http://127.0.0.1:5000.
+Open http://127.0.0.1:5000. Visitors who aren't logged in see the landing page, and everyone else goes straight to their dashboard.
 
 `run.py` uses the development configuration, with debugging on. Switch to `ProductionConfig` before putting it anywhere public.
+
+## Security and limits
+
+Verification codes and pending sign-ups are kept on the server, not in the browser cookie. Codes are generated with `secrets`, expire after 10 minutes, and lock after 5 wrong guesses. Resending waits 60 seconds, and an address can receive 5 codes per 15 minutes before it has to wait. Logging in locks for 15 minutes after every 10 wrong passwords. A correct code signs you in straight away. You can also continue with Google, which only accepts addresses Google has verified, and signs you into an existing account with the same email.
+
+CSRF protection is on for every form. State-changing actions are POST requests only.
+
+These limits are per account and per email address. Nothing yet stops one visitor from trying many different addresses, so a per-IP limit is the next thing to add before this is public.
 
 ## Tests
 
@@ -115,7 +125,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-The suite covers sign-up and its limits, login, semesters, subjects, marking, skipping, holidays, timetable changes, the dashboard's arithmetic and access rules. It runs against an in-memory database and never sends real email.
+The suite covers sign-up and its limits, login, Google sign-in, semesters, subjects, marking, skipping, holidays, timetable changes, the dashboard's arithmetic and access rules. It runs against an in-memory database and refuses to start against a file, so your `db.sqlite` is never touched. No real email is sent.
 
 To regenerate the screenshots with sample data:
 
@@ -127,7 +137,7 @@ python scripts/take_screenshots.py
 
 ## Under the hood
 
-Flask, SQLAlchemy and Jinja2, rendered on the server. Plain CSS, set in Instrument Serif and Josefin Sans. JavaScript only where the interface needs it.
+Flask, SQLAlchemy and Jinja2, rendered on the server. Plain CSS, set in Instrument Serif and Josefin Sans. JavaScript only where the interface needs it, and never for backend logic.
 
 ```
 app/
@@ -136,17 +146,23 @@ app/
   subjects.py      subjects
   timetables.py    weekly periods and their versions
   attendance.py    marking, skipping, holidays, history
-  main.py          dashboard arithmetic
+  main.py          landing page and dashboard arithmetic
   templates/       Jinja pages
   static/          styles and logo
 tests/             pytest suite
 scripts/           screenshot generator
 ```
 
+## Known gaps
+
+- Sign-up and login have no per-IP limit yet.
+- Sessions last 31 days, Flask's default. `PERMANENT_SESSION_LIFETIME` isn't set in `config.py`, so the longer session length in the code has no effect.
+- Deleting a period that already has history hides it from the timetable and keeps a row for past dates. This is intentional, and the rows are small.
+- Records from before a timetable change keep their old subject, by design.
+
 ## What's next
 
+- [ ] 
 - [ ] Profile page
-- [ ] Sign in with OAuth
 - [ ] Calendar month view
 - [ ] Export history to CSV or PDF
-- [ ] 
