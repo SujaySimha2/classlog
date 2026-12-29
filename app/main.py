@@ -7,30 +7,8 @@ from .models import Semester, Subject, Timetable, Holiday
 #---------------------------------------------------------
 import math
 import datetime
-import calendar
 
 index = Blueprint('index', __name__)
-
-def count_weekdays(start_date: datetime.date, end_date: datetime.date) -> dict[str, int]:
-  # Ensure start_date is before or equal to end_date
-  if start_date > end_date:
-    start_date, end_date = end_date, start_date
-
-  # Total days inclusive (+1 includes both start and end dates)
-  total_days = (end_date - start_date).days + 1
-  full_weeks, extra_days = divmod(total_days, 7)
-
-  # Initialize every day with the count of full weeks
-  day_counts = {day: full_weeks for day in calendar.day_name}
-
-  # Add 1 for each of the remaining days
-  start_weekday = start_date.weekday()  # Monday is 0, Sunday is 6
-  for i in range(extra_days):
-    day_index = (start_weekday + i) % 7
-    day_name = calendar.day_name[day_index]
-    day_counts[day_name] += 1
-
-  return day_counts
 
 @index.route('/')
 @login_required
@@ -57,7 +35,7 @@ def index_page():
     slots_by_day = {}
     for row in Timetable.query.filter_by(sid=semester_id).all():
         slots_by_day.setdefault(row.day, []).append(
-            (row.suid, row.start_time.strftime("%H:%M"), row.end_time.strftime("%H:%M"))
+            (row, row.suid, row.start_time.strftime("%H:%M"), row.end_time.strftime("%H:%M"))
         )
 
     # Count every scheduled slot in the semester that no record covers yet,
@@ -68,7 +46,9 @@ def index_page():
         date_str = current_date.strftime("%Y-%m-%d")
         if date_str not in holiday_dates:
             day_records = records_by_date.get(date_str, [])
-            for subject_id, start, end in slots_by_day.get(current_date.strftime("%A"), []):
+            for row, subject_id, start, end in slots_by_day.get(current_date.strftime("%A"), []):
+                if not row.active_on(current_date):
+                    continue
                 covered = any(rec_start < end and rec_end > start for rec_start, rec_end in day_records)
                 if not covered and subject_id in pending:
                     pending[subject_id] += 1

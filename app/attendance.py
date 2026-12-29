@@ -63,9 +63,9 @@ def save_records(subject, records):
 
 def timetable_rows_at(semester_id, date, start):
     """Timetable rows on this date's weekday that begin at this start time."""
-    day = datetime.datetime.strptime(date, "%Y-%m-%d").strftime("%A")
-    return [row for row in Timetable.query.filter_by(sid=semester_id, day=day).all()
-            if row.start_time.strftime("%H:%M") == start]
+    day = datetime.datetime.strptime(date, "%Y-%m-%d").date()
+    return [row for row in Timetable.query.filter_by(sid=semester_id, day=day.strftime("%A")).all()
+            if row.active_on(day) and row.start_time.strftime("%H:%M") == start]
 
 @attendance_bp.route("/attendance/mark", methods=["GET", "POST"])
 @attendance_bp.route("/attendance/mark/<date>", methods=["GET", "POST"])
@@ -91,7 +91,7 @@ def mark_attendance(date=None):
     day_records = [(subject, record) for subject in user_subjects
                    for record in (subject.date_times or []) if record[1] == date_str]
     rows = [row for row in Timetable.query.filter_by(sid=semester_id, day=date.strftime("%A")).all()
-            if row.suid in subjects_by_id]
+            if row.suid in subjects_by_id and row.active_on(date)]
     claimed = set()    # positions in day_records already shown on a card
     matches = {}       # timetable row id -> (owner subject, record)
 
@@ -347,6 +347,7 @@ def attendance_history():
 
     records_by_subject = {}
     for subject in subjects:
+        moved_to = moved_classes(subject, held_by)
         # Sorted, converted copies: the stored records are never touched
         records_by_subject[subject.id] = [
             [record[0],
@@ -354,11 +355,37 @@ def attendance_history():
              datetime.datetime.strptime(record[2], "%H:%M").time(),
              datetime.datetime.strptime(record[3], "%H:%M").time(),
              record[4],
-             held_by.get((record[1], record[2])) if record[4] == "skipped" else None]
+             held_by.get((record[1], record[2])) if record[4] == "skipped" else None,
+             moved_to.get((record[1], record[2]))]
             for record in sorted(subject.date_times or [], key=lambda r: (r[1], r[2]))
         ]
     return render_template("history.html", subjects=subjects, records_by_subject=records_by_subject,
                            form=AttendanceForm())
+
+def moved_classes(subject, held_by):
+    """
+    A best guess at classes that changed time: {(date, old start): new start}.
+    A skipped slot that no other subject took is paired with a class of the same
+    subject, held that day at a time the timetable does not have.
+    """
+    rows = Timetable.query.filter_by(sid=subject.sid, suid=subject.id).all()
+    records = sorted(subject.date_times or [], key=lambda r: (r[1], r[2]))
+
+    extras = {}
+    for record in records:
+        day = datetime.datetime.strptime(record[1], "%Y-%m-%d").date()
+        usual = any(row.day == day.strftime("%A") and row.start_time.strftime("%H:%M") == record[2]
+                    and row.active_on(day) for row in rows)
+        if record[4] != "skipped" and not usual:
+            extras.setdefault(record[1], []).append(record[2])
+
+    moved = {}
+    for record in records:
+        key = (record[1], record[2])
+        # Each extra class accounts for one empty slot only
+        if record[4] == "skipped" and key not in held_by and extras.get(record[1]):
+            moved[key] = extras[record[1]].pop(0)
+    return moved
 
 def record_at(records, date, start):
     """The record stored at this date and start time, whatever its status, or None."""

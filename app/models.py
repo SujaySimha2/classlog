@@ -59,6 +59,12 @@ class Timetable(db.Model):
     suid = db.Column(db.String(5), db.ForeignKey('subjects.id'), nullable=False)
     start_time = db.Column(db.Time, nullable=False)
     end_time = db.Column(db.Time, nullable=False)
+    effective_from = db.Column(db.Date, nullable=True)
+    effective_to = db.Column(db.Date, nullable=True)
+
+    def active_on(self, date):
+        return ((self.effective_from is None or date >= self.effective_from)
+                and (self.effective_to is None or date <= self.effective_to))
 
 class Holiday(db.Model):
     __tablename__ = 'holidays'
