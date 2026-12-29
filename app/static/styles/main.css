@@ -1623,3 +1623,155 @@ a {
     gap: 0.75rem 1.25rem;
   }
 }
+
+/* ---------- Landing page ---------- */
+
+.landing {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 2rem 4rem;
+}
+
+.landing h1,
+.landing h2 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  margin: 0;
+}
+
+.landing p,
+.register figcaption {
+  line-height: 1.7;
+  opacity: 0.75;
+}
+
+.landing-hero {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 4rem;
+  align-items: center;
+  padding: 5rem 0;
+}
+
+.landing-hero h1 {
+  font-size: clamp(2.75rem, 6vw, 4.5rem);
+  line-height: 1.02;
+}
+
+.landing-hero p {
+  max-width: 26rem;
+  margin: 1.5rem 0 2rem;
+}
+
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.landing-actions .btn-primary {
+  width: auto;
+  margin: 0;
+  padding: 0.75rem 1.25rem;
+  text-decoration: none;
+}
+
+/* ---------- Landing page: sample register ---------- */
+
+.register {
+  margin: 0;
+  padding: 1.75rem;
+  border: 1px solid var(--border);
+}
+
+.register h2 {
+  font-size: 1.5rem;
+}
+
+.register-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.45rem;
+  margin: 1.25rem 0;
+}
+
+.register i {
+  display: block;
+  aspect-ratio: 1;
+  border: 1px solid var(--border);
+}
+
+.register i.was-present {
+  background: var(--success);
+  border-color: var(--success);
+}
+
+.register i.was-absent {
+  background: var(--error);
+  border-color: var(--error);
+}
+
+.register i.can-miss {
+  border: 1px dashed var(--warning);
+}
+
+.register-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.25rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+}
+
+.register-key li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.register-key i {
+  width: 0.75rem;
+}
+
+/* ---------- Landing page: notes ---------- */
+
+.landing-notes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.5rem;
+  border-top: 1px solid var(--border);
+  padding-top: 2.5rem;
+}
+
+.landing-notes h2 {
+  font-size: 1.6rem;
+}
+
+@media (max-width: 800px) {
+  .landing { padding: 0 1.25rem 3rem; }
+  .landing-hero { grid-template-columns: 1fr; gap: 2.5rem; padding: 3rem 0; }
+  .landing-notes { grid-template-columns: 1fr; gap: 1.75rem; }
+}
+
+/* ---------- Landing page: navbar stays on one row ---------- */
+
+.navbar.landing-navbar {
+  flex-direction: row;
+  align-items: center;
+}
+
+.landing-navbar.navbar {
+  flex-wrap: nowrap;
+}
+
+.landing-navbar .navbar-links {
+  order: 0;
+  width: auto;
+}
+
+.landing-navbar .navbar-brand {
+  order: 1;
+}

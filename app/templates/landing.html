@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClassLog — attendance tracker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles/main.css') }}">
+</head>
+<body>
+
+  <nav class="navbar landing-navbar">
+    <ul class="navbar-links">
+      <li><a class="navbar-link" href="{{ url_for('auth.login') }}">Log in</a></li>
+      <li><a class="navbar-link" href="{{ url_for('auth.signup') }}">Sign up</a></li>
+    </ul>
+    <a class="navbar-brand" href="/">
+      <img src="{{ url_for('static', filename='assets/logo.png') }}" alt="ClassLog logo">
+      <span>ClassLog</span>
+    </a>
+  </nav>
+
+  <main class="landing">
+    <section class="landing-hero">
+      <div>
+        <h1>How many classes can you still miss?</h1>
+        <p>Your college gave you a percentage. ClassLog turns it into a number you can use on a sleepy Tuesday morning.</p>
+        <div class="landing-actions">
+          <a class="btn-primary" href="{{ url_for('auth.signup') }}">Create an account</a>
+          <a class="btn-secondary" href="{{ url_for('auth.login') }}">Log in</a>
+        </div>
+      </div>
+
+      <figure class="register">
+        <h2>One subject, one semester</h2>
+        <div class="register-grid" role="img" aria-label="48 classes: 18 attended, 3 missed, 9 you can still miss and 18 you need to attend.">
+          {% for mark in 'ppppapppppapppppappppp' %}{% if loop.index <= 21 %}<i class="{{ 'was-absent' if mark == 'a' else 'was-present' }}"></i>{% endif %}{% endfor %}
+          {% for n in range(9) %}<i class="can-miss"></i>{% endfor %}
+          {% for n in range(18) %}<i></i>{% endfor %}
+        </div>
+        <ul class="register-key">
+          <li><i class="was-present"></i>18 attended</li>
+          <li><i class="was-absent"></i>3 missed</li>
+          <li><i class="can-miss"></i>9 you can still miss</li>
+          <li><i></i>18 to attend</li>
+        </ul>
+        <figcaption>48 classes with a 75% minimum. That leaves room for 12 absences, and 3 are already gone.</figcaption>
+      </figure>
+    </section>
+
+    <section class="landing-notes">
+      <div>
+        <h2>Enter your week once</h2>
+        <p>Add your subjects and timetable. After that, each day opens with its classes already listed.</p>
+      </div>
+      <div>
+        <h2>Mark it before you forget</h2>
+        <p>Tap present or absent. Cancelled periods, swapped lecturers, extra classes and holidays all have a place.</p>
+      </div>
+      <div>
+        <h2>Know where you stand</h2>
+        <p>Every subject shows what you can skip. If you have slipped below the line, it shows how to get back.</p>
+      </div>
+    </section>
+  </main>
+
+</body>
+</html>

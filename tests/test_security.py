@@ -5,7 +5,7 @@ from app.models import Holiday
 from conftest import SafeConfig
 
 @pytest.mark.parametrize("url", [
-    "/", "/semesters", "/semesters/create", "/subjects", "/timetables",
+    "/semesters", "/semesters/create", "/subjects", "/timetables",
     "/attendance/mark", "/attendance/history",
 ])
 def test_pages_need_a_login(client, url):
@@ -45,3 +45,8 @@ def test_opening_an_action_address_changes_nothing(user_client, action):
     response = user_client.get(f"/attendance/mark/{action}?date=2026-12-07")
     assert response.location == "/attendance/mark"
     assert Holiday.query.count() == 0
+
+def test_visitors_see_the_landing_page(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert b"How many classes can you still miss?" in response.data

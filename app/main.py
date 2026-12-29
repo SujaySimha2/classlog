@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, session, abort
-from flask_login import login_required
+from flask_login import current_user
 #---------------------------------------------------------
 from .attendance import counted_records
 from .exts import db
@@ -11,8 +11,10 @@ import datetime
 index = Blueprint('index', __name__)
 
 @index.route('/')
-@login_required
 def index_page():
+    if not current_user.is_authenticated:
+        return render_template("landing.html")
+
     semester_id = session.get("current_semester_id")
     semester = Semester.query.filter_by(id=semester_id).first()
     if not semester or semester.uid != session.get("current_user_id"):
