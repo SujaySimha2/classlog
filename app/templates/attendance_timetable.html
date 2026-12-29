@@ -17,7 +17,7 @@
       <div class="mark-attendance-header">
         <div>
           <h1>Mark attendance</h1>
-          <p class="form-subtext">{{ display_date.strftime('%A, %-d %B %Y') }}</p>
+          <p class="form-subtext">{{ display_date.strftime('%A, ') ~ display_date.day ~ display_date.strftime(' %B %Y') }}</p>
         </div>
       </div>
 
@@ -76,7 +76,7 @@
               {% set current_subject = period.subject_id %}
 
               {% set delete_url = url_for('attendance.skip_period', subject_id=period.subject_id, date=selected_date, start_time=period.start_time, end_time=period.end_time) %}
-              {% set delete_msg = 'Remove this attendance record? This cannot be undone.' %}
+              {% set delete_msg = 'Mark this class as not held? Any Present or Absent mark is removed.' %}
               {% set delete_label = 'Mark this period as not held' %}
 
               <div class="period-card">
@@ -165,12 +165,33 @@
               </div>
             {% endfor %}
           </div>
-        {% else %}
+        {% elif not periods %}
           <div class="mark-attendance-cta">
             <h2>No periods scheduled</h2>
             <p>There is no timetable set for this day yet.</p>
             <a class="btn-primary" href="{{ url_for('timetables.manage_timetables') }}">Create timetable</a>
           </div>
+        {% endif %}
+
+        {% set skipped_periods = periods|selectattr('status', 'equalto', 'skipped')|list %}
+        {% if skipped_periods %}
+          <details class="skipped-classes">
+            <summary>Show skipped ({{ skipped_periods|length }})</summary>
+            <ul>
+              {% for period in skipped_periods %}
+                <li>
+                  <div>
+                    <p class="period-time">{{ period.start_time }} – {{ period.end_time }}</p>
+                    <p class="skipped-subject">{{ period.subject_name }}</p>
+                  </div>
+                  <form method="POST" action="{{ url_for('attendance.unskip_period', subject_id=period.subject_id, date=selected_date, start_time=period.start_time) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn-secondary">Undo skip</button>
+                  </form>
+                </li>
+              {% endfor %}
+            </ul>
+          </details>
         {% endif %}
 
         <details class="new-period add-class">

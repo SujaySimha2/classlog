@@ -1,112 +1,152 @@
-<img src="screenshots/icon_full.png" title="" alt="" data-align="center">
+<p align="center">
+  <img src="screenshots/icon_full.png" alt="ClassLog">
+</p>
 
-# ClassLog
+<h1 align="center">ClassLog</h1>
 
-A responsive Flask app for tracking attendance across a semester, because doing the
-math on "how many classes can I actually skip" in your head is annoying
-and you will get it wrong in your own favor.
+<p align="center">
+  Know exactly how many classes you can miss, before you miss them.
+</p>
 
-Built around one specific problem: attendance requirements are usually a
-single number (75%, 80%, whatever your university mandates), but nobody
-tells you what that means in practice on any given Tuesday. This does.
+![The dashboard, showing attendance for four subjects](screenshots/dashboard.png)
 
-## What it actually does
+Every college has an attendance rule, and it is usually a single number: 75%, 85%, whatever yours insists on. What it never tells you is what that means on a particular Tuesday morning. Can you sleep in? How many of these can you afford to lose? And if you are already below the line, is there a way back?
 
-- **Semesters.** Everything lives inside a semester — a start date, an
-  end date, and a name. Delete one and its subjects/attendance go with it
-  (with a confirmation first, because that's not an undo-able mistake you
-  want to make from a hover-slip).
-- **Subjects.** Each subject belongs to a semester and carries its own
-  minimum attendance requirement, because not every class enforces the
-  same threshold.
-- **Marking attendance.** Pick a subject, the date, the start/end time,
-  hit Present or Absent. No middle state where you save a draft and come
-  back to it — you're recording something that already happened.
-- **The dashboard.** Shows every subject as a donut chart of your current
-  attendance, colored against how close you are to falling below the
-  minimum (not just present/absent as a flat percentage). Green means
-  you've got real room. White means you're right around the line. Yellow
-  and red mean you should probably stop skipping that 9am. Under each
-  donut, it tells you outright how many more classes you can miss (or
-  how many you need to attend to climb back over the line if you're
-  already under).
-- **History.** Every recorded class, grouped by subject, with the day it
-  happened, the time, and whether you showed up — plus edit/delete on
-  each row for when you mis-tap Absent on the one day you were actually
-  there.
+ClassLog answers those questions. Set up your semester and weekly timetable once, mark each class with a single tap, and let it do the arithmetic.
 
-## Stack
+## What you get
 
-- Server-rendered Flask + Jinja2
+**A straight answer per subject.** Each card shows your current percentage and tells you how many more classes you can skip, or how many you need to attend in a row to recover. If the minimum is out of reach, it says so rather than letting you hope.
 
-- Plain CSS
+The rings are coloured by how much room you have: green when you are more than five points clear, white when you are close, amber just below the line and red well below it.
 
-- Few vanilla JS snippets sprinkled around
+**Marking that takes seconds.** Open a day and your classes are already there. Mark them one by one or all at once.
 
-## Screenshots
+**Room for how college really works.** Another lecturer takes the slot, an extra class appears out of nowhere, a period gets moved or cancelled, the whole day turns out to be a holiday. Each of these has its place, and a skipped class can be brought back if you change your mind.
 
-#### Dashboard
+**A timetable that remembers.** When your timetable changes mid-semester, the new one applies from today and past weeks stay as they happened. Fixing a typo instead? Tick "Correct past weeks too".
 
-![](screenshots/2026-09-20-12-39-14-image.png)
+**A history you can fix.** Every recorded class, grouped by subject, with edit and delete for the day you pressed Absent by mistake.
 
-#### Semester view
+## A tour
 
-![](screenshots/2026-09-20-12-39-35-image.png)
+### Marking a day
 
-#### Create semester page
+![Marking attendance for a day](screenshots/mark-attendance.png)
 
-![](screenshots/2026-09-20-12-39-52-image.png)
+### Timetable
 
-#### Edit Semester page
+![Weekly timetable](screenshots/timetable.png)
 
-![](screenshots/2026-09-20-12-40-01-image.png)
+<details>
+<summary>Editing a period</summary>
 
-#### Subject view
+![Editing a period](screenshots/edit-period.png)
 
-![](screenshots/2026-09-20-12-40-13-image.png)
+</details>
 
-#### Create subject view
+### History
 
-![](screenshots/2026-09-20-12-40-19-image.png)
+![Attendance history](screenshots/history.png)
 
-#### Edit subject view
+### On a phone
 
-![](screenshots/2026-09-20-12-40-28-image.png)
+<p>
+  <img src="screenshots/mobile-dashboard.png" alt="Dashboard on a phone" width="300">
+  <img src="screenshots/mobile-mark-attendance.png" alt="Marking attendance on a phone" width="300">
+</p>
 
-#### Attendance history
+<details>
+<summary>Semesters and subjects</summary>
 
-![](screenshots/2026-09-20-12-40-46-image.png)
+![Semesters](screenshots/semesters.png)
+![Create a semester](screenshots/create-semester.png)
+![Edit a semester](screenshots/edit-semester.png)
+![Subjects](screenshots/subjects.png)
+![Create a subject](screenshots/create-subject.png)
+![Edit a subject](screenshots/edit-subject.png)
 
-#### Edit attendance page
+</details>
 
-![](screenshots/2026-09-20-12-40-58-image.png)
+<details>
+<summary>Signing up and logging in</summary>
 
-#### Log attendance page
+![Sign up](screenshots/signup.png)
+![Email verification](screenshots/verification.png)
+![Log in](screenshots/login.png)
 
-![](screenshots/2026-09-20-12-41-10-image.png)
+</details>
 
-#### Sign-up page
+## Running it yourself
 
-![](screenshots/2026-09-20-12-25-29-image.png)
+You will need Python 3 and an email account that can send over SMTP. Gmail works with an [app password](https://support.google.com/accounts/answer/185833).
 
-#### Log-in page
+```bash
+python -m venv venv
+source venv/bin/activate          # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+```
 
-![](screenshots/2026-09-20-12-25-47-image.png)
+Create a `.env` file in the project root:
 
-#### Verification code page
+```
+SECRET_KEY=a-long-random-string
+MAIL_USERNAME=you@gmail.com
+MAIL_PASSWORD=your-app-password
+```
 
-![](screenshots/2026-09-21-18-55-51-image.png)
+Set up the database and start the app. Run these from the project root, because the database is created in the folder you run them from.
 
-## Todo
+```bash
+flask --app run db init           # only if there is no migrations folder
+flask --app run db migrate
+flask --app run db upgrade
+python run.py
+```
 
-- [ ] Create a profile page to view and edit profile details
+Then open http://127.0.0.1:5000.
 
-- [x] Implement verification checks for emails using Flask-Mail
+`run.py` uses the development configuration, with debugging on. Switch to `ProductionConfig` before putting it anywhere public.
 
-- [ ] Integrate OAuth authentication
+## Tests
 
-- [ ] Create a calendar-like view to look at the weekly timetable
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
 
-- [ ] Add feature to export attendance history (to CSV or PDF)
+The suite covers sign-up and its limits, login, semesters, subjects, marking, skipping, holidays, timetable changes, the dashboard's arithmetic and access rules. It runs against an in-memory database and never sends real email.
 
-- [ ] Add feature to bulk-mark attendance
+To regenerate the screenshots with sample data:
+
+```bash
+pip install playwright
+playwright install chromium
+python scripts/take_screenshots.py
+```
+
+## Under the hood
+
+Flask, SQLAlchemy and Jinja2, rendered on the server. Plain CSS, set in Instrument Serif and Josefin Sans. JavaScript only where the interface needs it.
+
+```
+app/
+  auth.py          sign-up, verification, login
+  semesters.py     semesters
+  subjects.py      subjects
+  timetables.py    weekly periods and their versions
+  attendance.py    marking, skipping, holidays, history
+  main.py          dashboard arithmetic
+  templates/       Jinja pages
+  static/          styles and logo
+tests/             pytest suite
+scripts/           screenshot generator
+```
+
+## What's next
+
+- [ ] Profile page
+- [ ] Sign in with OAuth
+- [ ] Calendar month view
+- [ ] Export history to CSV or PDF
+- [ ] 

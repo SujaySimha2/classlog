@@ -26,7 +26,10 @@ class ProductionConfig(Config):
     ENV = "production"
 
 class TestConfig(Config):
-    FLASK_SQLALCHEMY_URI = "sqlite://"
+    TESTING = True
+    SECRET_KEY = "test-secret-key"
+    SQLALCHEMY_DATABASE_URI = "sqlite://"
+    WTF_CSRF_ENABLED = False
     DEBUG = False
     FLASK_ENV = "testing"
     ENV = "testing"

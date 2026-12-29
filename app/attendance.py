@@ -254,7 +254,10 @@ def mark_all():
 
     # Already recorded classes: only change their status
     for target in request.form.getlist("record_targets"):
-        subject_id, start_time, _ = target.split("|")
+        parts = target.split("|")
+        if len(parts) != 3:
+            continue
+        subject_id, start_time, _ = parts
         if subject_id in subjects:
             records = lists.get(subject_id, list(subjects[subject_id].date_times or []))
             index = find_record(records, date, start_time)
@@ -293,6 +296,25 @@ def skip_period():
     flash("Attendance updated successfully.", category="success")
     return redirect(url_for("attendance.mark_attendance", date=date if parse_date(date) else None))
 
+@attendance_bp.route("/attendance/mark/unskip", methods=["POST"])
+@login_required
+def unskip_period():
+    semester_id = session.get("current_semester_id")
+    date = request.args.get("date")
+    start_time = request.args.get("start_time")
+    subject = Subject.query.filter_by(id=request.args.get("subject_id"), sid=semester_id).first()
+
+    records = (subject.date_times or []) if subject else []
+    # Only a "not held" marker can be undone here, never a real attendance record
+    if (subject and subject.user.id == session.get("current_user_id") and parse_date(date)
+            and any(r[1] == date and r[2] == start_time and r[4] == "skipped" for r in records)):
+        save_records(subject, remove_record(records, date, start_time))
+        db.session.commit()
+        flash("Skip undone.", category="success")
+    else:
+        flash("Skipped class not found.", category="error")
+    return redirect(url_for("attendance.mark_attendance", date=date if parse_date(date) else None))
+
 @attendance_bp.route("/attendance/mark/holiday", methods=["POST"])
 @login_required
 def mark_holiday():
@@ -302,6 +324,10 @@ def mark_holiday():
     if not date:
         flash("Invalid date.", category="error")
         return redirect(url_for("attendance.mark_attendance"))
+    semester = Semester.query.filter_by(id=semester_id, uid=session.get("current_user_id")).first()
+    if not semester:
+        flash("Please select a valid semester to mark a holiday.", category="warning")
+        return redirect(url_for("semesters.list_semesters"))
     if not Holiday.query.filter_by(sid=semester_id, date=date).first():
         id = "".join(choices(chars, k=5))
         uid = session.get("current_user_id")

@@ -55,7 +55,7 @@
               <div class="history-row">
                 {{ row_info }}
                 <span class="status-pill status-muted">
-                  {{ 'Replaced by ' ~ record[5] if record[5] else 'Cancelled' }}
+                  {{ 'Replaced by ' ~ record[5] if record[5] else 'Moved to ' ~ record[6] if record[6] else 'Cancelled' }}
                 </span>
                 <div class="history-actions is-empty"></div>
               </div>
